@@ -15,7 +15,7 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         if (token) {
           const s = await apiFetch<{ admin: boolean }>('/api/session');
           if (!cancelled && s.admin) {
-            setUser({ email: 'happyartgh@gmail.com' });
+            setUser({ email: 'happyartghana@gmail.com' });
             setIsAuthenticated(true);
           } else if (!s.admin) {
             await setAdminToken(null);

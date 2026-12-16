@@ -50,14 +50,18 @@ export const seedPriceList: PriceList = {
   potPainting: {
     title: 'POT PAINTING',
     items: [
-      { label: 'Painting a pot (depends on pot size)', amount: 'GHS 150 and above' },
-      { label: 'Painting your own pots (made at Happy Art)', amount: 'GHS 120' },
+      { label: 'Pot Painting (depends on the size of the pot)', amount: 'GHS 200 and above' },
+      { label: 'Lamp & Shade Painting (per person)', amount: 'GHS 600' },
+      { label: 'Textured Art (per person)', amount: 'GHS 290' },
+      { label: 'Pot Designing (depends on the size of the pot)', amount: 'GHS 200 and above' },
+      { label: 'Paint your own pots (made yourself at Happy Art)', amount: 'GHS 150' },
     ],
   },
   notes: [
-    'Groups of 20+ may request a customized class',
-    'Payment: Cash or Momo (0243418149)',
-    '30% non-refundable deposit required with booking',
+    'Groups of 20 or more may call for a customized class',
+    'Payment is either by cash or momo: 0243418149 (Mariam Ideall)',
+    'Bookings need a 30% deposit, which is non-refundable if you fail to attend the class',
+    'All sessions last about 2 hours',
   ],
 };
 
@@ -87,8 +91,8 @@ export const seedSettings: SiteSettings = {
   tagline: 'Creating Beautiful Pottery Together',
   phone: '0244311110',
   whatsapp: '0244311110',
-  email: 'happyart@gmail.com',
-  address: 'Shiashie, Accra, Ghana',
+  email: 'happyartghana@gmail.com',
+  address: 'Shiashie, near GS Plaza Hotel, adjacent Ghana Chamber of Mines, Accra, Ghana',
   openingHours: {
     monday: '1:00 PM - 5:30 PM',
     tuesday: '1:00 PM - 5:30 PM',

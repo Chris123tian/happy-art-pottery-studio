@@ -2,7 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 import { BACKEND_URL, apiFetch, getAdminToken } from './api';
 
-const DEFAULT_MAX_SIZE_BYTES = 2.5 * 1024 * 1024; // 2.5MB target limit
+const DEFAULT_MAX_SIZE_BYTES = 900 * 1024; // ~900KB target — loads fast, looks sharp
 
 /**
  * Safely converts any URI (blob:, file:, data:, http:) into a permanent Data URI string.
@@ -172,9 +172,9 @@ export const imageService = {
     _path: string,
     options?: { maxWidth?: number; quality?: number; maxSizeBytes?: number }
   ): Promise<string> {
-    const maxWidth = options?.maxWidth ?? 2000;
-    const quality = options?.quality ?? 0.85;
-    const maxSizeBytes = options?.maxSizeBytes ?? 1.8 * 1024 * 1024;
+    const maxWidth = options?.maxWidth ?? 1600;
+    const quality = options?.quality ?? 0.8;
+    const maxSizeBytes = options?.maxSizeBytes ?? 900 * 1024;
 
     console.log('[ImageService] Processing image before upload');
     const { blob } = await compressImageUri(uri, maxWidth, quality, maxSizeBytes);

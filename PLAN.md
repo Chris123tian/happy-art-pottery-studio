@@ -63,3 +63,7 @@ Seven improvements to the Happy Art pottery studio website covering performance,
 - [x] About text rewritten
 - [x] Instructor delete/photo update fixed
 - [x] Cloudflare Durable Object backend + data migration (preview done; production needs publish, then `scripts/migrate.ts`)
+- [x] Security hardening: login lockout, upload validation, CORS allowlist, booking/review validation, security headers (scan: 0 findings)
+- [x] Email changed to happyartghana@gmail.com (admin login + site)
+- [x] Real disclaimer text from PDF; price list updated to the flyer (Lamp & Shade GHS 600, Textured Art GHS 290, Pot Designing/Pot Painting GHS 200+, Paint your own pots GHS 150)
+- [x] Faster images: ~900KB uploads, ETag/304 + immutable caching

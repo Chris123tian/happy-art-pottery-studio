@@ -44,7 +44,7 @@ export default function Root({ children }: PropsWithChildren) {
             description: 'Learn pottery at Happy Art Studio in Shiashie, Accra. We offer wheel throwing, pot painting, and free hand modeling classes.',
             image: 'https://happyartpottery.com/og-image.jpg',
             telephone: '0244311110',
-            email: 'happyart@gmail.com',
+            email: 'happyartghana@gmail.com',
             address: {
               '@type': 'PostalAddress',
               streetAddress: 'Shiashie',

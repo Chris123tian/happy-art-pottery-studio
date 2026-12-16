@@ -1,10 +1,8 @@
 export const DISCLAIMER_TITLE = 'Happy Art Disclaimer';
 export const DISCLAIMER_POINTS = [
-  'A 30% non-refundable deposit is required to confirm every booking. The balance is paid at the studio.',
-  'Please arrive on time. Late arrivals may have a shortened session, and we cannot extend past closing time.',
-  'Pieces made in class need time to dry, be fired and glazed. Collection dates are confirmed by the studio.',
-  'Handmade clay and ceramics can crack or break during drying and firing. Happy Art is not liable for such breakage.',
-  'Participants use studio tools and materials at their own risk. Children must be supervised by an adult at all times.',
-  'Pieces not collected within 60 days of the agreed collection date may be discarded.',
-  'Prices shown are estimates and may change; the studio will confirm the final price.',
+  'It typically takes 2–4 weeks for pottery pieces to be fired and ready for pickup. We kindly ask for your patience during this process; our kiln is quite large and needs to be fully loaded with smaller pieces before firing. For clients who are unable to wait that long, we offer a few alternatives: choose a ready-made item from our collection to take home immediately after the session; take your piece leather-hard (usually ready within 1–2 days) and have it fired in your destination country (we’ll guide you on how to safely transport your piece in this state if you choose this option); or arrange for someone to pick up your items on your behalf once it is fired and ready for collection.',
+  'Happy Art takes the utmost care in handling and firing all pottery items created in our studio. However, due to the unpredictable nature of the firing process, Happy Art cannot be held responsible for any damage or cracking that may occur during firing. By participating in our pottery sessions or classes, customers acknowledge that such occurrences are a normal part of pottery-making and are beyond the control of Happy Art or its staff.',
+  'Additionally, please note that fired pottery pieces must be collected within three (3) months of completion. Items not collected within this period will be discarded to make room for other pieces.',
+  'Refunds cannot be made due to breakages or unexpected outcomes from the firing process, as these are natural risks of pottery-making.',
+  'Thank you for understanding the nature of pottery-making and for choosing to create with us. We can’t wait to see what you create!',
 ];

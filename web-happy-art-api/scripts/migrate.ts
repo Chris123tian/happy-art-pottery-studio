@@ -3,7 +3,7 @@
 // Idempotent: documents are keyed by their old ids; Firebase-hosted images are re-uploaded each run.
 const BACKEND = (process.argv[2] || "").replace(/\/$/, "");
 const PASSWORD = process.env.ADMIN_PASSWORD || "";
-const EMAIL = "happyartgh@gmail.com";
+const EMAIL = "happyartghana@gmail.com";
 const PROJECT = "happy-79ddd";
 const API_KEY = process.env.FIREBASE_API_KEY || "";
 if (!BACKEND || !PASSWORD || !API_KEY) throw new Error("need backend url arg, ADMIN_PASSWORD, FIREBASE_API_KEY");
