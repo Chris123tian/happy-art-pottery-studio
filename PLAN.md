@@ -69,3 +69,5 @@ Seven improvements to the Happy Art pottery studio website covering performance,
 - [x] Faster images: ~900KB uploads, ETag/304 + immutable caching
 - [x] Service charge added on top of 30% deposit (covers Paystack 1.95% fee; customer pays deposit + service charge, Happy Art receives full 30%) — shown on receipt/WhatsApp
 - [x] Backend published live (web-happy-art-api) with data copied over; verified live_current
+- [x] "More at Happy Art" cards: photos fill the card (cover)
+- [x] Images: Cloudinary resized copies (much smaller), dead Firebase links show a placeholder instead of endless loading; 2 class photos replaced with real service photos

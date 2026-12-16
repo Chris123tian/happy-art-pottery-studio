@@ -1,5 +1,6 @@
 import React, { useState, useCallback, memo } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { ImageIcon } from 'lucide-react-native';
 import { Skeleton } from './Skeleton';
 import { Image } from 'expo-image';
 
@@ -44,10 +45,26 @@ export function getProxyUrl(url: string, width?: number): string {
   return proxyUrl;
 }
 
+/** Ask Cloudinary for a resized, auto-format, auto-quality copy (≈10x smaller). */
+export function cloudinaryResize(url: string, width?: number): string {
+  if (!url.includes('res.cloudinary.com') || !url.includes('/image/upload/')) return url;
+  const [base, rest] = url.split('/image/upload/');
+  if (!rest) return url;
+  const firstSegment = rest.split('/')[0];
+  // Already has a transformation (e.g. w_400,q_auto) — leave untouched
+  if (/^[a-z]{1,3}_[^/]+/.test(firstSegment) && !/^v\d+$/.test(firstSegment)) return url;
+  const w = width ? Math.min(1600, Math.round(width * 2)) : 1600;
+  return `${base}/image/upload/f_auto,q_auto,c_limit,w_${w}/${rest}`;
+}
+
 export function fixFirebaseStorageUrl(url: string): string {
   if (!url || typeof url !== 'string') return '';
   const trimmed = url.trim();
   if (!trimmed) return '';
+  // Firebase Storage for this project is shut off (HTTP 402) — these links can never load.
+  if (trimmed.includes('firebasestorage.googleapis.com') || trimmed.includes('firebasestorage.app')) {
+    return '';
+  }
 
   if (trimmed.includes('firebasestorage.googleapis.com') || trimmed.includes('firebasestorage.app')) {
     if (!trimmed.includes('alt=media')) {
@@ -93,9 +110,13 @@ function OptimizedImageComponent({
 
   const activeUri = useFallbackImage ? (fallbackUri || DEFAULT_POTTERY_FALLBACK) : fixedUri;
 
-  const finalUri = (targetWidth && !useRawUri && !isBase64 && !isCloudinary && !isUnsplash && activeUri)
-    ? getProxyUrl(activeUri, targetWidth)
-    : activeUri;
+  const finalUri = (!activeUri || useRawUri || isBase64)
+    ? activeUri
+    : isCloudinary
+      ? cloudinaryResize(activeUri, targetWidth)
+      : (targetWidth && !isUnsplash)
+        ? getProxyUrl(activeUri, targetWidth)
+        : activeUri;
 
   const handleError = useCallback(() => {
     console.warn('[OptimizedImage] Image load failed:', finalUri);
@@ -124,20 +145,11 @@ function OptimizedImageComponent({
     aspectRatio ? { aspectRatio } : undefined,
   ];
 
-  if (!finalUri && !showSkeleton) {
+  // No image, or it failed to load: show a calm placeholder instead of an endless shimmer
+  if (!finalUri || hasError) {
     return (
-      <View style={[...containerStyle, innerStyles.placeholderContainer]} />
-    );
-  }
-
-  if (!finalUri && showSkeleton) {
-    return (
-      <View style={containerStyle}>
-        <Skeleton 
-          width="100%" 
-          height="100%" 
-          style={StyleSheet.absoluteFillObject} 
-        />
+      <View style={[...containerStyle, innerStyles.placeholderContainer]}>
+        <ImageIcon color="#D4C4B5" size={28} />
       </View>
     );
   }
@@ -171,6 +183,8 @@ function OptimizedImageComponent({
 const innerStyles = StyleSheet.create({
   placeholderContainer: {
     backgroundColor: '#F5F0EB',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 
