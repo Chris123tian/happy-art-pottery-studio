@@ -80,7 +80,8 @@ function isAllowedCallback(u: string | undefined): boolean {
     const x = new URL(u);
     return (
       x.protocol === "https:" &&
-      (x.hostname.endsWith(".rork.app") || x.hostname.endsWith(".rork.live") || x.hostname === "localhost")
+      (x.hostname.endsWith(".rork.app") || x.hostname.endsWith(".rork.live") || x.hostname === "localhost" ||
+        x.hostname === "happyartghana.com" || x.hostname === "www.happyartghana.com")
     );
   } catch { return false; }
 }

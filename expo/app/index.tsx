@@ -667,7 +667,7 @@ export default function Home() {
                   <OptimizedImage
                     uri={service.image}
                     style={[styles.serviceImage, isLargeScreen && styles.serviceImageLarge]}
-                    contentFit="contain"
+                    contentFit="cover"
                     aspectRatio={1.5}
                     priority="normal"
                     targetWidth={isLargeScreen ? 400 : 300}
