@@ -21,7 +21,9 @@ function allowedOrigin(req: Request): string {
     if (
       host === "localhost" || host === "127.0.0.1" ||
       host.endsWith(".rork.app") || host.endsWith(".rork.live") ||
-      host === "rork.app" || host === "rork.live"
+      host === "rork.app" || host === "rork.live" ||
+      // The main customer website (Expo web build hosted on Netlify at this domain)
+      host === "happyartghana.com" || host === "www.happyartghana.com"
     ) return origin;
   } catch {}
   return "";
