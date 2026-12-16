@@ -1360,7 +1360,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   heroImageContainer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: '#3D1F12',
   },
   heroImage: {
@@ -1371,7 +1371,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   heroOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0, 0, 0, 0.28)',
     justifyContent: 'center',
     alignItems: 'center',

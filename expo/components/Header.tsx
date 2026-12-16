@@ -17,7 +17,7 @@ const HeaderComponent: React.FC = () => {
   const [screenWidth, setScreenWidth] = useState(Dimensions.get('window').width);
 
   React.useEffect(() => {
-    const subscription = Dimensions.addEventListener('change', ({ window }) => {
+    const subscription = Dimensions.addEventListener('change', ({ window }: { window: { width: number } }) => {
       setScreenWidth(window.width);
     });
     return () => subscription?.remove();
