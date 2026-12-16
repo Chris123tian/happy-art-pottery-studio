@@ -700,8 +700,9 @@ export default function Home() {
                     <View key={event.id} style={[styles.eventHomeCard, isLargeScreen && { flex: 1 }]}>
                       <OptimizedImage
                         uri={event.image}
-                        style={[styles.eventHomeImage, isSmallScreen && { height: 160 }]}
-                        contentFit="cover"
+                        style={styles.eventHomeImage}
+                        fitToImage
+                        aspectRatio={1.5}
                         priority="normal"
                         targetWidth={isLargeScreen ? 500 : 400}
                         recyclingKey={`event-home-${event.id}`}
@@ -1610,8 +1611,8 @@ const styles = StyleSheet.create({
   },
   eventHomeImage: {
     width: '100%',
-    height: 200,
-    backgroundColor: 'transparent',
+    aspectRatio: 1.5,
+    backgroundColor: '#F5F0EB',
   },
   eventHomeContent: {
     padding: theme.spacing.md,

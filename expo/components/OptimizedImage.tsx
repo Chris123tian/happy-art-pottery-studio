@@ -105,6 +105,7 @@ function OptimizedImageComponent({
     setIsLoaded(false);
     setUseRawUri(false);
     setUseFallbackImage(false);
+    setNaturalRatio(null);
   }, [uri, recyclingKey]);
 
   const fixedUri = fixFirebaseStorageUrl(uri || '');
@@ -149,8 +150,20 @@ function OptimizedImageComponent({
     if (onLoad) onLoad();
   }, [onLoad, fitToImage]);
 
+  // When fitting to the photo's own shape, drop any fixed height from the
+  // caller's style — otherwise the fixed box wins over aspectRatio and the
+  // photo is cropped again.
+  const baseStyle = fitToImage
+    ? (Array.isArray(style) ? style : [style]).map((s: any) => {
+        if (s && typeof s === 'object') {
+          const { height, minHeight, maxHeight, ...rest } = s;
+          return rest;
+        }
+        return s;
+      })
+    : style;
   const containerStyle = [
-    style,
+    baseStyle,
     { overflow: 'hidden' as const },
     aspectRatio ? { aspectRatio } : undefined,
     fitToImage && naturalRatio ? { aspectRatio: naturalRatio } : undefined,

@@ -152,8 +152,9 @@ Please confirm my booking. Thank you!`;
               <View key={event.id} style={[styles.eventCard, isMediumScreen && styles.eventCardMedium, isLargeScreen && styles.eventCardLarge]}>
                 <OptimizedImage
                   uri={event.image}
-                  style={[styles.eventImage, isSmallScreen && { height: 200 }, isLargeScreen && { height: 300 }]}
-                  contentFit="cover"
+                  style={styles.eventImage}
+                  fitToImage
+                  aspectRatio={1.5}
                   priority="normal"
                   targetWidth={isLargeScreen ? 600 : 480}
                   recyclingKey={`event-${event.id}`}
@@ -345,7 +346,8 @@ const styles = StyleSheet.create({
   },
   eventImage: {
     width: '100%',
-    height: 280,
+    aspectRatio: 1.5,
+    backgroundColor: '#F5F0EB',
   },
   eventContent: {
     padding: theme.spacing.md,

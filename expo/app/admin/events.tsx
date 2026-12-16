@@ -388,7 +388,7 @@ export default function AdminEvents() {
           {events.map((event) => (
             <View key={event.id} style={styles.eventCard}>
               {event.image ? (
-                <OptimizedImage uri={event.image} style={styles.eventImage} contentFit="cover" />
+                <OptimizedImage uri={event.image} style={styles.eventImage} fitToImage aspectRatio={1.5} />
               ) : null}
               <View style={styles.eventContent}>
                 <View style={styles.eventHeader}>
@@ -494,7 +494,7 @@ const styles = StyleSheet.create({
   },
   eventImage: {
     width: '100%',
-    height: 150,
+    aspectRatio: 1.5,
   },
   eventContent: {
     padding: theme.spacing.lg,
