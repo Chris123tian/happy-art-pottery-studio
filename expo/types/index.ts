@@ -128,7 +128,7 @@ export interface SiteSettings {
     facebook: string;
     instagram: string;
     twitter: string;
-    tiktok: string;
+    snapchat: string;
   };
   heroImage: string;
   heroImages: string[];

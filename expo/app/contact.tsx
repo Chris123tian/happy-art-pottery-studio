@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Phone, Mail, MapPin, Clock, Facebook, Instagram, Twitter, MessageCircle } from 'lucide-react-native';
+import { Phone, Mail, MapPin, Clock, Facebook, Instagram, Twitter, Ghost, MessageCircle } from 'lucide-react-native';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/Button';
 import { FloatingWhatsApp } from '@/components/FloatingWhatsApp';
@@ -113,6 +113,7 @@ export default function Contact() {
                 <Facebook color={theme.colors.primary} size={28} />
                 <Instagram color={theme.colors.primary} size={28} />
                 <Twitter color={theme.colors.primary} size={28} />
+                <Ghost color="#E8C800" size={28} />
               </View>
             </View>
           </View>

@@ -106,7 +106,7 @@ export const seedSettings: SiteSettings = {
     facebook: 'https://facebook.com/happyartstudio',
     instagram: 'https://instagram.com/happyartstudio',
     twitter: 'https://twitter.com/happyartstudio',
-    tiktok: 'https://tiktok.com/@happyartstudio',
+    snapchat: '',
   },
   heroImage: '',
   heroImages: [],

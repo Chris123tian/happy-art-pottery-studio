@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Save, Facebook, Instagram, Twitter, Music, Globe, Clock, Upload, Paintbrush, Trash2 } from 'lucide-react-native';
+import { Save, Facebook, Instagram, Twitter, Ghost, Globe, Clock, Upload, Paintbrush, Trash2 } from 'lucide-react-native';
 import { AdminHeader } from '@/components/AdminHeader';
 import { theme } from '@/constants/theme';
 import { dataService } from '@/services/dataService';
@@ -81,7 +81,7 @@ export default function AdminSettings() {
         facebook: settings.socialMedia?.facebook || '',
         instagram: settings.socialMedia?.instagram || '',
         twitter: settings.socialMedia?.twitter || '',
-        tiktok: settings.socialMedia?.tiktok || '',
+        snapchat: settings.socialMedia?.snapchat || '',
       },
       heroImage: settings.heroImage || '',
       heroImages: (settings.heroImages || []).filter((img): img is string => typeof img === 'string' && img !== ''),
@@ -370,7 +370,7 @@ export default function AdminSettings() {
         <View style={styles.sectionCard}>
           <View style={styles.sectionHeader}>
             <View style={[styles.iconBox, { backgroundColor: '#FDF2F8' }]}>
-              <Music color="#DB2777" size={22} />
+              <Ghost color="#DB2777" size={22} />
             </View>
             <View>
               <Text style={styles.sectionTitle}>Social Media</Text>
@@ -423,13 +423,13 @@ export default function AdminSettings() {
 
             <View style={styles.gridItem}>
               <View style={styles.socialLabel}>
-                <Music color="#000000" size={16} />
-                <Text style={styles.label}>TikTok</Text>
+                <Ghost color="#000000" size={16} />
+                <Text style={styles.label}>Snapchat</Text>
               </View>
               <TextInput
                 style={styles.input}
-                value={settings.socialMedia.tiktok}
-                onChangeText={(value) => updateSocialMedia('tiktok', value)}
+                value={settings.socialMedia.snapchat}
+                onChangeText={(value) => updateSocialMedia('snapchat', value)}
                 placeholder="Username/URL"
                 autoCapitalize="none"
               />

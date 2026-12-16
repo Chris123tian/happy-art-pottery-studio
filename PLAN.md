@@ -72,3 +72,6 @@ Seven improvements to the Happy Art pottery studio website covering performance,
 - [x] Backend CORS: main website domain happyartghana.com (+ www) allowed — backend was blocked in browsers on the live site; fixed and republished, verified with Origin checks
 - [x] "More at Happy Art" cards: photos fill the card (cover)
 - [x] Images: Cloudinary resized copies (much smaller), dead Firebase links show a placeholder instead of endless loading; 2 class photos replaced with real service photos
+- [x] TikTok removed, replaced with Snapchat (Admin field + home/contact buttons; link left empty until admin pastes the real Snapchat URL)
+- [x] Pay button now reads "Pay 30% Deposit with Paystack" ("+ Service Charge" removed from the button; charge and receipt breakdown unchanged)
+- [x] Class + service images fill the full card width (cover)

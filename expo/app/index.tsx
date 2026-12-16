@@ -19,7 +19,7 @@ import { Image } from 'expo-image';
 import { OptimizedImage, fixFirebaseStorageUrl } from '@/components/OptimizedImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Star, HelpCircle, Palette, Users, Heart, Phone, Mail, MapPin, Clock, Facebook, Instagram, Twitter, Award, Sparkles, BookOpen, ArrowRight, X, Send, Calendar, ChevronLeft, ChevronRight, Store, PartyPopper, School } from 'lucide-react-native';
+import { Star, HelpCircle, Palette, Users, Heart, Phone, Mail, MapPin, Clock, Facebook, Instagram, Twitter, Ghost, Award, Sparkles, BookOpen, ArrowRight, X, Send, Calendar, ChevronLeft, ChevronRight, Store, PartyPopper, School } from 'lucide-react-native';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/Button';
 import { FloatingWhatsApp } from '@/components/FloatingWhatsApp';
@@ -1240,6 +1240,14 @@ export default function Home() {
                   onPress={() => openSocialMedia(displaySettings.socialMedia.instagram)}
                 >
                   <Instagram color={theme.colors.white} size={24} />
+                </TouchableOpacity>
+              ) : null}
+              {displaySettings?.socialMedia?.snapchat ? (
+                <TouchableOpacity
+                  style={[styles.socialButton, { backgroundColor: '#FFFC00' }]}
+                  onPress={() => openSocialMedia(displaySettings.socialMedia.snapchat)}
+                >
+                  <Ghost color="#000000" size={24} />
                 </TouchableOpacity>
               ) : null}
               {displaySettings?.socialMedia?.twitter ? (
