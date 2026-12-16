@@ -78,3 +78,4 @@ Seven improvements to the Happy Art pottery studio website covering performance,
 - [x] Upgraded Expo SDK 54 -> 58 (React Native 0.88); fixed removed StyleSheet.absoluteFillObject and a typing error; static checks pass
 - [x] Service + class images now show the whole photo: the frame takes each photo's own shape (no cropping, no empty bars)
 - [x] Disclaimer redesigned: titled sections with icons, numbered alternatives, closing note (same wording); shared on home + booking
+- [x] Netlify npm build fixed: TypeScript pinned to ~5.9.3 (surrealdb peer needs ^5), react overrides written as explicit 19.3.0 instead of Bun-only $react, stale SDK54 package-lock removed

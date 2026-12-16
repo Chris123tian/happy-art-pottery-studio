@@ -62,14 +62,14 @@
     "@types/react": "~19.3.0",
     "eslint": "9.31.0",
     "eslint-config-expo": "~58.0.4",
-    "typescript": "~6.0.3"
+    "typescript": "~5.9.3"
   },
   "private": true,
   "overrides": {
-    "react": "$react",
-    "react-dom": "$react-dom",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
     "lucide-react-native": {
-      "react": "$react"
+      "react": "19.3.0"
     }
   }
 }
