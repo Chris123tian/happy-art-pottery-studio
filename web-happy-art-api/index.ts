@@ -8,6 +8,8 @@ interface Env {
 
 const ADMIN_EMAIL = "happyartghana@gmail.com";
 const DEPOSIT_RATE = 0.3;
+// Paystack Ghana fee (1.95%) is added on top of the deposit so Happy Art receives the full 30%.
+const PAYSTACK_FEE_RATE = 0.0195;
 const CHUNK = 900_000;
 
 function allowedOrigin(req: Request): string {
@@ -55,7 +57,7 @@ async function readJson(req: Request, maxBytes = 512_000): Promise<any> {
 
 // Strip prototype-pollution keys, cap string/array sizes on anything stored.
 function sanitize(v: any, depth = 0): any {
-  if (depth > 5) return null;
+  if (depth > 12) return null;
   if (typeof v === "string") return v.slice(0, 5000);
   if (typeof v === "number" || typeof v === "boolean" || v === null) return v;
   if (Array.isArray(v)) return v.slice(0, 200).map((x) => sanitize(x, depth + 1));
@@ -381,6 +383,9 @@ export default {
         const settings = (await store.list("settings"))[0];
         const total = estimateTotal(settings?.priceList, booking.classType, Number(booking.numberOfPersons) || 1, booking.dateISO);
         const deposit = Math.round(total * DEPOSIT_RATE * 100) / 100;
+        // Gross up for Paystack's 1.95% fee: charge = deposit / (1 - 0.0195), rounded up to the pesewa.
+        const chargeAmount = Math.ceil((deposit / (1 - PAYSTACK_FEE_RATE)) * 100) / 100;
+        const serviceCharge = Math.round((chargeAmount - deposit) * 100) / 100;
         if (deposit <= 0) return json(req, { error: "amount_unavailable" }, 400);
         const reference = `HA-${bookingId}-${Date.now().toString(36)}`.toUpperCase();
         const res = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -388,7 +393,7 @@ export default {
           headers: { Authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`, "Content-Type": "application/json" },
           body: JSON.stringify({
             email,
-            amount: Math.round(deposit * 100),
+            amount: Math.round(chargeAmount * 100),
             currency: "GHS",
             reference,
             callback_url: callbackUrl || `${url.origin}/paystack/done`,
@@ -401,10 +406,12 @@ export default {
           email,
           totalEstimate: total,
           depositAmount: deposit,
+          serviceCharge,
+          chargeAmount,
           paymentReference: reference,
           depositPaid: false,
         });
-        return json(req, { authorizationUrl: out.data.authorization_url, reference, deposit, total });
+        return json(req, { authorizationUrl: out.data.authorization_url, reference, deposit, serviceCharge, chargeAmount, total });
       }
 
       if (parts[1] === "paystack" && parts[2] === "verify" && parts[3]) {
@@ -418,7 +425,8 @@ export default {
         if (out.data.status !== "success") return json(req, { paid: false, status: out.data.status });
         const booking = await store.getDoc("bookings", String(bookingId));
         if (!booking || booking.paymentReference !== reference) return json(req, { paid: false, error: "mismatch" }, 400);
-        if (Math.round(booking.depositAmount * 100) !== out.data.amount) return json(req, { paid: false, error: "amount_mismatch" }, 400);
+        const expectedCharge = booking.chargeAmount ?? booking.depositAmount;
+        if (Math.round(expectedCharge * 100) !== out.data.amount) return json(req, { paid: false, error: "amount_mismatch" }, 400);
         const updated = booking.depositPaid
           ? booking
           : await store.merge("bookings", String(bookingId), {

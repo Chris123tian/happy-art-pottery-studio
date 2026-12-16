@@ -22,6 +22,8 @@ export interface Booking {
   bookingMethod: 'whatsapp' | 'email' | 'message' | 'paystack';
   totalEstimate?: number;
   depositAmount?: number;
+  serviceCharge?: number;
+  chargeAmount?: number;
   depositPaid?: boolean;
   paymentReference?: string;
   paidAt?: string;

@@ -131,7 +131,7 @@ export default function Booking() {
   };
 
   const sendReceiptToWhatsApp = useCallback(async (b: any) => {
-    const text = `BOOKING CONFIRMATION RECEIPT\nHappy Art Studio\n\nReceipt No: ${b.receiptNumber}\nName: ${b.name}\nPhone: ${b.phone}\nEmail: ${b.email || ''}\nClass: ${b.classType}\nPersons: ${b.numberOfPersons}\nDate: ${b.date} (${b.day})\nTime: ${b.time || ''}\n\nEstimated total: GHS ${b.totalEstimate}\nDeposit paid (30%): GHS ${b.depositAmount}\nPayment ref: ${b.paymentReference}\nPaid: ${b.paidAt ? new Date(b.paidAt).toLocaleString() : ''}`;
+    const text = `BOOKING CONFIRMATION RECEIPT\nHappy Art Studio\n\nReceipt No: ${b.receiptNumber}\nName: ${b.name}\nPhone: ${b.phone}\nEmail: ${b.email || ''}\nClass: ${b.classType}\nPersons: ${b.numberOfPersons}\nDate: ${b.date} (${b.day})\nTime: ${b.time || ''}\n\nEstimated total: GHS ${b.totalEstimate}\nDeposit (30%): GHS ${b.depositAmount}\nService charge (Paystack fee): GHS ${b.serviceCharge ?? 0}\nTotal paid: GHS ${b.chargeAmount ?? b.depositAmount}\nPayment ref: ${b.paymentReference}\nPaid: ${b.paidAt ? new Date(b.paidAt).toLocaleString() : ''}`;
     try {
       await Linking.openURL(`https://wa.me/233244311110?text=${encodeURIComponent(text)}`);
     } catch (e) {
@@ -234,7 +234,9 @@ export default function Booking() {
             <Text style={styles.infoText}>Class: {receipt.classType} ({receipt.numberOfPersons} person(s))</Text>
             <Text style={styles.infoText}>Date: {receipt.date} ({receipt.day}), {receipt.time}</Text>
             <Text style={styles.infoText}>Estimated total: GHS {receipt.totalEstimate}</Text>
-            <Text style={styles.infoText}>Deposit paid: GHS {receipt.depositAmount}</Text>
+            <Text style={styles.infoText}>Deposit (30%): GHS {receipt.depositAmount}</Text>
+            <Text style={styles.infoText}>Service charge: GHS {receipt.serviceCharge ?? 0}</Text>
+            <Text style={styles.infoText}>Total paid: GHS {receipt.chargeAmount ?? receipt.depositAmount}</Text>
             <Text style={styles.infoText}>Reference: {receipt.paymentReference}</Text>
           </View>
           <View style={{ height: theme.spacing.md }} />
@@ -440,7 +442,7 @@ export default function Booking() {
           </TouchableOpacity>
 
           <Button
-            title={verifying ? 'Confirming payment...' : isSubmitting ? 'Please wait...' : 'Pay 30% Deposit with Paystack'}
+            title={verifying ? 'Confirming payment...' : isSubmitting ? 'Please wait...' : 'Pay 30% Deposit + Service Charge with Paystack'}
             onPress={handleSubmit}
             disabled={isSubmitting || verifying}
           />
