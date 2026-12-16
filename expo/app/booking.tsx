@@ -23,7 +23,7 @@ import { PriceList } from '@/types';
 import { useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { BACKEND_URL, apiFetch } from '@/services/api';
-import { DISCLAIMER_TITLE, DISCLAIMER_POINTS } from '@/constants/disclaimer';
+import { DisclaimerCard } from '@/components/DisclaimerCard';
 
 const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const FULL_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -429,12 +429,7 @@ export default function Booking() {
             <Text style={styles.infoText}>(Closed Wednesdays & Sundays)</Text>
           </View>
 
-          <View style={styles.infoBox}>
-            <Text style={styles.infoTitle}>{DISCLAIMER_TITLE}</Text>
-            {DISCLAIMER_POINTS.map((p, i) => (
-              <Text key={i} style={styles.infoText}>• {p}</Text>
-            ))}
-          </View>
+          <DisclaimerCard compact />
 
           <TouchableOpacity onPress={() => setAgreed(!agreed)} activeOpacity={0.7} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <View style={{ width: 22, height: 22, borderRadius: 4, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: agreed ? theme.colors.primary : 'transparent' }} />

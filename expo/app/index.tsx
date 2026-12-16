@@ -28,7 +28,7 @@ import { theme } from '@/constants/theme';
 import { useData } from '@/contexts/DataContext';
 import { database } from '@/services/database';
 import { ServiceItem } from '@/types';
-import { DISCLAIMER_TITLE, DISCLAIMER_POINTS } from '@/constants/disclaimer';
+import { DisclaimerCard } from '@/components/DisclaimerCard';
 
 const REVIEW_CARD_WIDTH = 300;
 
@@ -667,7 +667,7 @@ export default function Home() {
                   <OptimizedImage
                     uri={service.image}
                     style={[styles.serviceImage, isLargeScreen && styles.serviceImageLarge]}
-                    contentFit="cover"
+                    fitToImage
                     aspectRatio={1.5}
                     priority="normal"
                     targetWidth={isLargeScreen ? 400 : 300}
@@ -1264,10 +1264,9 @@ export default function Home() {
 
         {/* DISCLAIMER */}
         <View style={[styles.section, { backgroundColor: theme.colors.surface }]}>
-          <Text style={styles.sectionTitle}>{DISCLAIMER_TITLE}</Text>
-          {DISCLAIMER_POINTS.map((p, i) => (
-            <Text key={i} style={[styles.paragraph, { marginBottom: 6 }]}>• {p}</Text>
-          ))}
+          <View style={[isExtraLarge && styles.maxWidthContainer]}>
+            <DisclaimerCard />
+          </View>
         </View>
       </ScrollView>
       <FloatingWhatsApp />

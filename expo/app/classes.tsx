@@ -46,7 +46,7 @@ export default function Classes() {
         <OptimizedImage
           uri={classItem.image}
           style={styles.classImage}
-          contentFit="cover"
+          fitToImage
           aspectRatio={1.5}
           priority="normal"
           targetWidth={isLargeScreen ? 400 : 320}

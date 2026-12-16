@@ -19,6 +19,8 @@ interface OptimizedImageProps {
   onLoad?: () => void;
   onError?: () => void;
   fallbackUri?: string;
+  /** Resize the frame to the photo's own shape so the whole image shows, edge to edge. */
+  fitToImage?: boolean;
 }
 
 const DEFAULT_POTTERY_FALLBACK = '';
@@ -89,7 +91,9 @@ function OptimizedImageComponent({
   onLoad,
   onError,
   fallbackUri,
+  fitToImage = false,
 }: OptimizedImageProps) {
+  const [naturalRatio, setNaturalRatio] = useState<number | null>(null);
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [useRawUri, setUseRawUri] = useState(false);
@@ -134,16 +138,24 @@ function OptimizedImageComponent({
     }
   }, [finalUri, activeUri, useRawUri, useFallbackImage, fallbackUri, onError]);
 
-  const handleLoad = useCallback(() => {
+  const handleLoad = useCallback((e?: { source?: { width?: number; height?: number } }) => {
+    const w = e?.source?.width;
+    const h = e?.source?.height;
+    if (fitToImage && w && h) {
+      // Clamp so extreme panoramas or very tall shots don't break the card layout
+      setNaturalRatio(Math.min(2.2, Math.max(0.6, w / h)));
+    }
     setIsLoaded(true);
     if (onLoad) onLoad();
-  }, [onLoad]);
+  }, [onLoad, fitToImage]);
 
   const containerStyle = [
     style,
     { overflow: 'hidden' as const },
     aspectRatio ? { aspectRatio } : undefined,
+    fitToImage && naturalRatio ? { aspectRatio: naturalRatio } : undefined,
   ];
+  const effectiveFit = fitToImage ? 'contain' : contentFit;
 
   // No image, or it failed to load: show a calm placeholder instead of an endless shimmer
   if (!finalUri || hasError) {
@@ -167,7 +179,7 @@ function OptimizedImageComponent({
         key={finalUri}
         source={{ uri: finalUri }}
         style={{ width: '100%', height: '100%' }}
-        contentFit={contentFit}
+        contentFit={effectiveFit}
         recyclingKey={recyclingKey}
         {...(blurhash ? { placeholder: blurhash } : {})}
         cachePolicy="memory-disk"

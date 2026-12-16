@@ -76,3 +76,5 @@ Seven improvements to the Happy Art pottery studio website covering performance,
 - [x] Pay button now reads "Pay 30% Deposit with Paystack" ("+ Service Charge" removed from the button; charge and receipt breakdown unchanged)
 - [x] Class + service images fill the full card width (cover)
 - [x] Upgraded Expo SDK 54 -> 58 (React Native 0.88); fixed removed StyleSheet.absoluteFillObject and a typing error; static checks pass
+- [x] Service + class images now show the whole photo: the frame takes each photo's own shape (no cropping, no empty bars)
+- [x] Disclaimer redesigned: titled sections with icons, numbered alternatives, closing note (same wording); shared on home + booking
