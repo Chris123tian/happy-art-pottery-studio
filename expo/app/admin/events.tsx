@@ -147,7 +147,7 @@ export default function AdminEvents() {
       price: parseFloat(current.price) || 0,
       maxParticipants: parseInt(current.maxParticipants) || 20,
       currentParticipants: 0,
-      image: current.image || 'https://images.unsplash.com/photo-1593118247619-cb00ea46c309?w=800',
+      image: current.image || '',
       instructor: current.instructor,
       category: current.category,
     };

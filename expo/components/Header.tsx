@@ -43,7 +43,6 @@ const HeaderComponent: React.FC = () => {
     { label: 'Shop', path: '/shop' },
     { label: 'Events', path: '/events' },
     { label: 'Gallery', path: '/gallery' },
-    { label: 'Blog', path: '/blog' },
     { label: 'Booking', path: '/booking' },
     { label: 'Contact', path: '/contact' },
   ], []);
@@ -54,7 +53,7 @@ const HeaderComponent: React.FC = () => {
         <TouchableOpacity onPress={() => navigate('/')}>
           <View>
             <Text style={styles.logo}>Happy Art</Text>
-            <Text style={styles.tagline}>Pottery Studio</Text>
+            <Text style={styles.tagline}>Art Studio</Text>
           </View>
         </TouchableOpacity>
 

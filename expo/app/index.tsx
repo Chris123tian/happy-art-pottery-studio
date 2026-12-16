@@ -28,14 +28,7 @@ import { theme } from '@/constants/theme';
 import { useData } from '@/contexts/DataContext';
 import { database } from '@/services/database';
 import { ServiceItem } from '@/types';
-
-interface BlogPost {
-  id: string;
-  title: string;
-  published: string;
-  content: string;
-  url: string;
-}
+import { DISCLAIMER_TITLE, DISCLAIMER_POINTS } from '@/constants/disclaimer';
 
 const REVIEW_CARD_WIDTH = 300;
 
@@ -224,7 +217,6 @@ export default function Home() {
     }
   }, [gallery.length, shopItems.length]);
 
-  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
   const [heroImagesLoaded, setHeroImagesLoaded] = useState(false);
   const [firstHeroReady, setFirstHeroReady] = useState(false);
   const [heroIndexA, setHeroIndexA] = useState(0);
@@ -288,38 +280,6 @@ export default function Home() {
     },
     [settings?.services]
   );
-
-  useEffect(() => {
-    let isMounted = true;
-    const fetchBlogPosts = async () => {
-      try {
-        const blogId = '3200822550075316870';
-        const apiKey = 'AIzaSyBk7_VGQCwnvOvD0_EXAMPLE';
-        const url = `https://www.googleapis.com/blogger/v3/blogs/${blogId}/posts?maxResults=3&key=${apiKey}`;
-        const response = await fetch(url);
-        if (response.ok) {
-          const data = await response.json();
-          const formattedPosts: BlogPost[] = data.items?.map((item: any) => ({
-            id: item.id,
-            title: item.title,
-            published: item.published,
-            content: item.content,
-            url: item.url,
-          })) || [];
-          if (isMounted) {
-            setBlogPosts(formattedPosts);
-          }
-        }
-      } catch (error) {
-        console.log('[Home] Blog fetch failed:', error);
-      }
-    };
-    fetchBlogPosts();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   // Fire-and-forget prefetch — expo-image handles caching internally.
   // We mark heroImagesLoaded=true immediately so the slideshow can start
@@ -452,10 +412,6 @@ export default function Home() {
     router.push('/classes' as any);
   }, [router]);
 
-  const handleBlogPress = useCallback(() => {
-    router.push('/blog' as any);
-  }, [router]);
-
   const handleEventsPress = useCallback(() => {
     router.push('/events' as any);
   }, [router]);
@@ -519,7 +475,6 @@ export default function Home() {
         createdAt: new Date().toISOString(),
       };
       console.log('[Home] Submitting review directly via database.create...', { name: reviewForm.name.trim(), rating: reviewForm.rating });
-      await database.ensureAnonymousAuth();
       await database.create('reviews', newReview);
       console.log('[Home] Review submitted successfully');
       setReviewModalVisible(false);
@@ -652,7 +607,7 @@ export default function Home() {
                 </Animated.View>
 
                 <View style={styles.heroOverlay}>
-                  <Text style={[styles.heroTitle, isLargeScreen && { fontSize: 40 }, isExtraLarge && { fontSize: 48 }]}>{displaySettings?.studioName || 'Happy Art Pottery Studio'}</Text>
+                  <Text style={[styles.heroTitle, isLargeScreen && { fontSize: 40 }, isExtraLarge && { fontSize: 48 }]}>{displaySettings?.studioName || 'Happy Art Studio'}</Text>
                   <Text style={[styles.heroSubtitle, isLargeScreen && { fontSize: 18, maxWidth: 600 }]}>{displaySettings?.tagline || 'Creating Beautiful Pottery Together'}</Text>
                   <Button
                     title="Book a Class"
@@ -686,7 +641,7 @@ export default function Home() {
 
         {/* ABOUT - side by side on large screens */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>About {displaySettings?.studioName || 'Happy Art Pottery Studio'}</Text>
+          <Text style={styles.sectionTitle}>About {displaySettings?.studioName || 'Happy Art Studio'}</Text>
           <View style={[styles.aboutContent, isLargeScreen && styles.aboutContentLarge]}>
             <OptimizedImage
               uri={displaySettings?.aboutImage}
@@ -712,7 +667,7 @@ export default function Home() {
                   <OptimizedImage
                     uri={service.image}
                     style={[styles.serviceImage, isLargeScreen && styles.serviceImageLarge]}
-                    contentFit="cover"
+                    contentFit="contain"
                     aspectRatio={1.5}
                     priority="normal"
                     targetWidth={isLargeScreen ? 400 : 300}
@@ -890,32 +845,6 @@ export default function Home() {
           </View>
         )}
 
-        {/* BLOG */}
-        {blogPosts.length > 0 && (
-          <View style={[styles.section, styles.blogSection]}>
-            <Text style={styles.sectionTitle}>Latest from Our Blog</Text>
-            <View style={styles.blogGrid}>
-              {blogPosts.map((post) => (
-                <TouchableOpacity
-                  key={post.id}
-                  style={styles.blogCard}
-                  onPress={() => Linking.openURL(post.url)}
-                >
-                  <Text style={styles.blogDate}>{formatDate(post.published)}</Text>
-                  <Text style={styles.blogTitle}>{post.title}</Text>
-                  <Text style={styles.blogExcerpt}>{stripHTML(post.content)}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <Button
-              title="Read More on Blog"
-              onPress={handleBlogPress}
-              variant="outline"
-              style={styles.blogButton}
-            />
-          </View>
-        )}
-
         {/* CLASSES CTA */}
         <View style={[styles.section, styles.classesCtaSection]}>
           <View style={styles.classesCtaInner}>
@@ -946,7 +875,7 @@ export default function Home() {
                   <OptimizedImage
                     uri={displaySettings.services!.find(s => s.id === 'shop')!.image}
                     style={styles.offeringImage}
-                    contentFit="cover"
+                    contentFit="contain"
                     aspectRatio={1.5}
                     targetWidth={400}
                   />
@@ -978,7 +907,7 @@ export default function Home() {
                   <OptimizedImage
                     uri={displaySettings.services!.find(s => s.id === 'parties')!.image}
                     style={styles.offeringImage}
-                    contentFit="cover"
+                    contentFit="contain"
                     aspectRatio={1.5}
                     targetWidth={400}
                   />
@@ -1010,7 +939,7 @@ export default function Home() {
                   <OptimizedImage
                     uri={displaySettings.services!.find(s => s.id === 'schools')!.image}
                     style={styles.offeringImage}
-                    contentFit="cover"
+                    contentFit="contain"
                     aspectRatio={1.5}
                     targetWidth={400}
                   />
@@ -1049,7 +978,7 @@ export default function Home() {
                 </View>
                 <Text style={styles.stepTitle}>Choose Your Class</Text>
                 <Text style={styles.stepDescription}>
-                  Select from Wheel Throwing or Pot Painting classes
+                  Wheel Throwing, Pot Painting, Pot Designing, Lamp & Shade Painting, Textured Art and more
                 </Text>
               </View>
             </AnimatedInteractiveCard>
@@ -1323,6 +1252,14 @@ export default function Home() {
               ) : null}
             </View>
           </View>
+        </View>
+
+        {/* DISCLAIMER */}
+        <View style={[styles.section, { backgroundColor: theme.colors.surface }]}>
+          <Text style={styles.sectionTitle}>{DISCLAIMER_TITLE}</Text>
+          {DISCLAIMER_POINTS.map((p, i) => (
+            <Text key={i} style={[styles.paragraph, { marginBottom: 6 }]}>• {p}</Text>
+          ))}
         </View>
       </ScrollView>
       <FloatingWhatsApp />
@@ -1613,7 +1550,7 @@ const styles = StyleSheet.create({
   serviceImage: {
     width: '100%',
     aspectRatio: 1.5,
-    backgroundColor: 'transparent',
+    backgroundColor: '#F5F0EB',
   },
   serviceImageLarge: {
     aspectRatio: 1.6,
@@ -2232,37 +2169,6 @@ const styles = StyleSheet.create({
     color: theme.colors.textLight,
     marginLeft: 0,
   },
-  blogSection: {
-    backgroundColor: theme.colors.surface,
-  },
-  blogGrid: {
-    gap: theme.spacing.md,
-  },
-  blogCard: {
-    backgroundColor: theme.colors.white,
-    padding: theme.spacing.lg,
-    borderRadius: theme.borderRadius.lg,
-    ...theme.shadows.md,
-  },
-  blogDate: {
-    fontSize: 12,
-    color: theme.colors.textLight,
-    marginBottom: theme.spacing.xs,
-  },
-  blogTitle: {
-    fontSize: 18,
-    fontWeight: '700' as const,
-    color: theme.colors.secondary,
-    marginBottom: theme.spacing.sm,
-  },
-  blogExcerpt: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: theme.colors.text,
-  },
-  blogButton: {
-    marginTop: theme.spacing.md,
-  },
   classesCtaSection: {
     backgroundColor: theme.colors.accent,
   },
@@ -2432,6 +2338,7 @@ const styles = StyleSheet.create({
   offeringImage: {
     width: '100%',
     aspectRatio: 1.5,
+    backgroundColor: '#F5F0EB',
   },
   offeringCardBody: {
     padding: theme.spacing.lg,

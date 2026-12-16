@@ -1,8 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
-import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { getApp } from 'firebase/app';
 import { Platform } from 'react-native';
-import { database } from './database';
+import { BACKEND_URL, apiFetch, getAdminToken } from './api';
 
 const DEFAULT_MAX_SIZE_BYTES = 2.5 * 1024 * 1024; // 2.5MB target limit
 
@@ -168,118 +166,39 @@ async function compressImageUri(
   }
 }
 
-async function uploadToCloudinary(
-  blob: Blob,
-  cloudName: string,
-  uploadPreset: string
-): Promise<string | null> {
-  try {
-    const formData = new FormData();
-    formData.append('file', blob);
-    formData.append('upload_preset', uploadPreset);
-    formData.append('folder', 'happy-art-pottery');
-
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-      method: 'POST',
-      body: formData,
-    });
-
-    if (!res.ok) {
-      const errorData = await res.json().catch(() => ({}));
-      console.warn('[ImageService] Cloudinary response not ok:', errorData);
-      return null;
-    }
-
-    const data = await res.json();
-    return data.secure_url || null;
-  } catch (err) {
-    console.warn('[ImageService] Cloudinary fetch error:', err);
-    return null;
-  }
-}
-
 export const imageService = {
   async uploadImageToStorage(
     uri: string,
-    path: string,
+    _path: string,
     options?: { maxWidth?: number; quality?: number; maxSizeBytes?: number }
   ): Promise<string> {
-    try {
-      const maxWidth = options?.maxWidth ?? 2560;
-      const quality = options?.quality ?? 0.85;
-      const maxSizeBytes = options?.maxSizeBytes ?? DEFAULT_MAX_SIZE_BYTES;
+    const maxWidth = options?.maxWidth ?? 2000;
+    const quality = options?.quality ?? 0.85;
+    const maxSizeBytes = options?.maxSizeBytes ?? 1.8 * 1024 * 1024;
 
-      console.log('[ImageService] Processing image before upload:', path, { maxWidth, quality, maxSizeBytes });
-      const { blob, dataUrl } = await compressImageUri(uri, maxWidth, quality, maxSizeBytes);
-
-      const sizeMB = blob.size ? (blob.size / (1024 * 1024)).toFixed(2) : '0';
-      console.log(`[ImageService] Image size for upload: ${sizeMB}MB (${blob.size} bytes)`);
-
-      // Ensure anonymous auth is initialized for permissions
-      try {
-        await database.ensureAnonymousAuth();
-      } catch (authErr) {
-        console.warn('[ImageService] Auth check note:', authErr);
-      }
-
-      // 1. Try Cloudinary if environment variables are configured
-      const cloudName = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME;
-      const uploadPreset = process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
-
-      if (cloudName && uploadPreset && blob.size > 0) {
-        try {
-          console.log('[ImageService] Uploading image directly to Cloudinary CDN...');
-          const cloudinaryUrl = await uploadToCloudinary(blob, cloudName, uploadPreset);
-          if (cloudinaryUrl) {
-            console.log('[ImageService] Cloudinary upload successful:', cloudinaryUrl);
-            return cloudinaryUrl;
-          }
-        } catch (cloudinaryError: any) {
-          console.warn('[ImageService] Cloudinary upload error:', cloudinaryError?.message || cloudinaryError);
-        }
-      }
-
-      // 2. Try Firebase Storage if Cloudinary is not active or fails
-      if (blob.size > 0) {
-        try {
-          const app = getApp();
-          const storage = getStorage(app);
-          const storageRef = ref(storage, path);
-
-          console.log('[ImageService] Uploading blob to Firebase Storage...');
-          await uploadBytes(storageRef, blob, {
-            cacheControl: 'public, max-age=31536000',
-          });
-
-          console.log('[ImageService] Getting download URL...');
-          const downloadURL = await getDownloadURL(storageRef);
-          console.log('[ImageService] Upload complete:', downloadURL);
-          return downloadURL;
-        } catch (storageError: any) {
-          console.warn('[ImageService] Firebase Storage upload error:', storageError?.message || storageError);
-        }
-      }
-
-      // 3. Fallback to Data URI so saving NEVER fails
-      if (dataUrl && (dataUrl.startsWith('data:image/') || dataUrl.startsWith('http'))) {
-        console.log('[ImageService] Using direct Data URI fallback to guarantee save success.');
-        return dataUrl;
-      }
-
-      if (uri.startsWith('blob:')) {
-        const fallbackDataUrl = await readAsDataUrl(uri);
-        return fallbackDataUrl || uri;
-      }
-
-      return uri;
-    } catch (error: any) {
-      console.warn('[ImageService] Upload process fallback to raw uri:', error?.message);
-      if (uri.startsWith('blob:')) {
-        const fallbackDataUrl = await readAsDataUrl(uri);
-        return fallbackDataUrl || uri;
-      }
-      return uri;
+    console.log('[ImageService] Processing image before upload');
+    const { blob } = await compressImageUri(uri, maxWidth, quality, maxSizeBytes);
+    if (!blob || blob.size === 0) {
+      throw new Error('Could not read the selected image. Please try a different picture.');
     }
+
+    const res = await fetch(`${BACKEND_URL}/api/images`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': blob.type || 'image/jpeg',
+        Authorization: `Bearer ${getAdminToken() || ''}`,
+      },
+      body: blob,
+    });
+    if (res.status === 401) {
+      throw new Error('Your admin session has expired. Please log out and log in again.');
+    }
+    if (!res.ok) {
+      throw new Error(`Image upload failed (${res.status}). Please try again.`);
+    }
+    const data = await res.json();
+    console.log('[ImageService] Upload complete:', data.url);
+    return data.url as string;
   },
 
   async pickAndUploadImage(options?: {
@@ -290,46 +209,28 @@ export const imageService = {
     maxWidth?: number;
     maxSizeBytes?: number;
   }): Promise<string | null> {
-    try {
-      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permissionResult.granted) {
-        throw new Error('Permission to access media library is required. Please enable permissions.');
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: Platform.OS === 'web' ? false : (options?.allowsEditing ?? true),
-        aspect: options?.aspect ?? [1, 1],
-        quality: options?.quality ?? 0.9,
-      });
-
-      if (!result.canceled && result.assets && result.assets[0]) {
-        const selectedAsset = result.assets[0];
-
-        // Check if selected raw file is excessively large (e.g. > 25MB) before processing
-        if (selectedAsset.fileSize && selectedAsset.fileSize > 25 * 1024 * 1024) {
-          throw new Error('The selected image is larger than 25MB. Please select an image under 25MB.');
-        }
-
-        const timestamp = Date.now();
-        const fileName = `image_${timestamp}.jpg`;
-        const storagePath = options?.storagePath || `gallery/${fileName}`;
-
-        console.log('[ImageService] Image selected, processing high-quality image up to ~2.5MB...');
-        const finalURL = await this.uploadImageToStorage(selectedAsset.uri, storagePath, {
-          maxWidth: options?.maxWidth,
-          quality: options?.quality,
-          maxSizeBytes: options?.maxSizeBytes,
-        });
-        console.log('[ImageService] Image ready:', finalURL);
-        return finalURL;
-      }
-
-      return null;
-    } catch (error: any) {
-      console.error('[ImageService] Error picking/uploading image:', error);
-      throw error;
+    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permissionResult.granted) {
+      throw new Error('Permission to access media library is required. Please enable permissions.');
     }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: Platform.OS === 'web' ? false : (options?.allowsEditing ?? false),
+      aspect: options?.aspect,
+      quality: options?.quality ?? 0.9,
+    });
+
+    if (result.canceled || !result.assets || !result.assets[0]) return null;
+    const asset = result.assets[0];
+    if (asset.fileSize && asset.fileSize > 25 * 1024 * 1024) {
+      throw new Error('The selected image is larger than 25MB. Please select an image under 25MB.');
+    }
+    return await this.uploadImageToStorage(asset.uri, options?.storagePath || 'image.jpg', {
+      maxWidth: options?.maxWidth,
+      quality: options?.quality,
+      maxSizeBytes: options?.maxSizeBytes,
+    });
   },
 
   async pickImage(options?: {
@@ -346,22 +247,13 @@ export const imageService = {
   async deleteImageFromStorage(imageUrl: string): Promise<void> {
     try {
       if (!imageUrl || typeof imageUrl !== 'string') return;
-
-      if (imageUrl.includes('firebasestorage.googleapis.com') || imageUrl.includes('firebasestorage.app')) {
-        try {
-          console.log('[ImageService] Deleting storage object from Firebase Storage:', imageUrl);
-          const app = getApp();
-          const storage = getStorage(app);
-          const imageRef = ref(storage, imageUrl);
-          await deleteObject(imageRef);
-          console.log('[ImageService] ✓ Storage object deleted successfully');
-        } catch (storageError: any) {
-          console.warn('[ImageService] Could not delete file from Firebase Storage:', storageError?.message || storageError);
-        }
-      }
+      const marker = '/api/images/';
+      const i = imageUrl.indexOf(marker);
+      if (i === -1) return;
+      const id = imageUrl.slice(i + marker.length).split(/[?#]/)[0];
+      await apiFetch(`/api/images/${id}`, { method: 'DELETE' });
     } catch (error: any) {
-      console.warn('[ImageService] Error in deleteImageFromStorage:', error?.message);
+      console.warn('[ImageService] Could not delete image:', error?.message);
     }
   },
 };
-

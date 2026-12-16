@@ -15,8 +15,17 @@ export interface Booking {
   numberOfPersons: number;
   date: string;
   day: string;
-  classType: 'Pot Making' | 'Pot Painting';
-  bookingMethod: 'whatsapp' | 'email' | 'message';
+  email?: string;
+  dateISO?: string;
+  time?: string;
+  classType: string;
+  bookingMethod: 'whatsapp' | 'email' | 'message' | 'paystack';
+  totalEstimate?: number;
+  depositAmount?: number;
+  depositPaid?: boolean;
+  paymentReference?: string;
+  paidAt?: string;
+  receiptNumber?: string;
   status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
   createdAt: string;
 }

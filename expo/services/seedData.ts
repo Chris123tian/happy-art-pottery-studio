@@ -83,7 +83,7 @@ export const seedServices: ServiceItem[] = [
 ];
 
 export const seedSettings: SiteSettings = {
-  studioName: 'Happy Art Pottery Studio',
+  studioName: 'Happy Art Studio',
   tagline: 'Creating Beautiful Pottery Together',
   phone: '0244311110',
   whatsapp: '0244311110',

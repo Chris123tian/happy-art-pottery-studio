@@ -4,6 +4,15 @@
       "name": "Expo",
       "path": "expo",
       "framework": "react-native"
+    },
+    {
+      "name": "Happy Art API",
+      "path": "web-happy-art-api",
+      "framework": "web",
+      "settings": {
+        "kind": "server-only"
+      }
     }
-  ]
+  ],
+  "$schema": "https://rork.com/schema/rork.json"
 }

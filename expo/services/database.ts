@@ -1,208 +1,44 @@
-import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import {
-  getFirestore,
-  collection,
-  getDocs,
-  doc,
-  setDoc,
-  deleteDoc,
-  Firestore,
-  onSnapshot,
-  enableNetwork,
-  disableNetwork,
-  initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-  CACHE_SIZE_UNLIMITED,
-  memoryLocalCache,
-} from 'firebase/firestore';
-import { getAuth, signInAnonymously, Auth } from 'firebase/auth';
-import { Platform } from 'react-native';
+import { apiFetch } from './api';
 
+type Listener = { callback: (data: any[]) => void; last: string };
+
+const POLL_MS = 4000;
+
+/**
+ * Data layer backed by the Happy Art Cloudflare Durable Object API.
+ * Keeps the same interface the rest of the app already uses.
+ */
 class Database {
-  private db: Firestore | null = null;
-  private app: FirebaseApp | null = null;
-  private isInitialized = false;
-  private persistenceEnabled = false;
-  private activeListeners = new Map<string, () => void>();
-  private auth: Auth | null = null;
+  private listeners = new Map<string, Set<Listener>>();
+  private timers = new Map<string, ReturnType<typeof setInterval>>();
 
-  constructor() {
-    this.initFirebase();
-  }
-
-  private initFirebase() {
-    try {
-      const firebaseConfig = {
-        apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
-        authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
-        projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
-        storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
-        messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-        appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
-      };
-
-      console.log('[DB] Checking Firebase config:', {
-        hasApiKey: !!firebaseConfig.apiKey,
-        hasProjectId: !!firebaseConfig.projectId,
-        apiKey: firebaseConfig.apiKey ? firebaseConfig.apiKey.substring(0, 20) + '...' : 'undefined',
-        projectId: firebaseConfig.projectId || 'undefined',
-        allEnvVars: Object.keys(process.env).filter(k => k.startsWith('EXPO_PUBLIC_FIREBASE')),
-      });
-
-      if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
-        console.error('[DB] Firebase configuration missing. Please set up environment variables.');
-        console.error('[DB] Required: EXPO_PUBLIC_FIREBASE_API_KEY, EXPO_PUBLIC_FIREBASE_PROJECT_ID, etc.');
-        this.isInitialized = false;
-        return;
-      }
-
-      if (getApps().length === 0) {
-        this.app = initializeApp(firebaseConfig);
-        
-        if (Platform.OS === 'web') {
-          try {
-            this.db = initializeFirestore(this.app, {
-              localCache: persistentLocalCache({
-                tabManager: persistentMultipleTabManager(),
-                cacheSizeBytes: CACHE_SIZE_UNLIMITED
-              })
-            });
-            console.log('[DB] Firebase initialized with persistent cache (web)');
-          } catch (error: any) {
-            console.log('[DB] Web persistent cache failed, using memory cache:', error.message);
-            this.db = initializeFirestore(this.app, {
-              localCache: memoryLocalCache()
-            });
-          }
-        } else {
-          try {
-            this.db = initializeFirestore(this.app, {
-              localCache: persistentLocalCache({
-                tabManager: persistentMultipleTabManager(),
-                cacheSizeBytes: CACHE_SIZE_UNLIMITED
-              })
-            });
-            console.log('[DB] Firebase initialized with persistent cache (native)');
-          } catch (error: any) {
-            console.log('[DB] Persistent cache failed, using memory cache:', error.message);
-            this.db = getFirestore(this.app);
-          }
-        }
-        
-        this.setupPersistence();
-      } else {
-        this.app = getApps()[0];
-        this.db = getFirestore(this.app);
-        console.log('[DB] Firebase already initialized');
-      }
-
-      this.isInitialized = true;
-      try {
-        this.auth = getAuth(this.app!);
-        console.log('[DB] Auth initialized');
-      } catch (authError: any) {
-        console.log('[DB] Auth init skipped:', authError.message);
-      }
-      console.log('[DB] Firestore database connected');
-      console.log('[DB] Data will sync across all devices');
-    } catch (error: any) {
-      console.error('[DB] Firebase initialization error:', error.message);
-      this.isInitialized = false;
-    }
-  }
-
-  private async setupPersistence() {
-    if (!this.db || this.persistenceEnabled) return;
-
-    try {
-      await enableNetwork(this.db);
-      this.persistenceEnabled = true;
-      console.log('[DB] ✓ Network enabled - online mode active');
-      console.log('[DB] ✓ Persistence enabled for cross-device sync');
-      console.log('[DB] ✓ All data changes will sync in real-time');
-    } catch (error: any) {
-      console.log('[DB] Note:', error.message);
-      console.log('[DB] ✓ Using default network settings');
-      this.persistenceEnabled = true;
-    }
-  }
-
-  private ensureInitialized() {
-    if (!this.isInitialized || !this.db) {
-      throw new Error('Database not initialized. Please check Firebase configuration.');
-    }
-  }
-
-  async ensureAnonymousAuth(): Promise<void> {
-    if (!this.app || !this.auth) return;
-    try {
-      if (!this.auth.currentUser) {
-        console.log('[DB] Signing in anonymously for public write...');
-        await signInAnonymously(this.auth);
-        console.log('[DB] ✓ Anonymous auth successful');
-      } else {
-        console.log('[DB] ✓ Already authenticated');
-      }
-    } catch (error: any) {
-      console.warn('[DB] Anonymous auth not available:', error.message);
-      console.warn('[DB] Review submission may fail if Firestore rules require auth');
-    }
-  }
-
-  async forceOnline(): Promise<void> {
-    if (!this.db) return;
-    try {
-      await enableNetwork(this.db);
-      console.log('[DB] ✓ Network force-enabled');
-    } catch (error: any) {
-      if (!error.message.includes('already enabled')) {
-        console.log('[DB] Network status:', error.message);
-      }
-    }
-  }
-
-  async clearCache(): Promise<void> {
-    if (!this.db) return;
-    try {
-      await disableNetwork(this.db);
-      await enableNetwork(this.db);
-      console.log('[DB] ✓ Cache cleared and network reconnected');
-    } catch (error: any) {
-      console.log('[DB] Cache clear status:', error.message);
-    }
-  }
-
-  async query<T = any>(sql: string, vars?: Record<string, any>): Promise<T[]> {
-    console.log('[DB Query]', sql);
-    return [];
-  }
+  async ensureAnonymousAuth(): Promise<void> {}
+  async forceOnline(): Promise<void> {}
+  async clearCache(): Promise<void> {}
 
   async select<T = any>(table: string): Promise<T[]> {
     try {
-      this.ensureInitialized();
-      await this.forceOnline();
-      
-      console.log(`[DB Select] ${table}`);
-      
-      const colRef = collection(this.db!, table);
-      const snapshot = await getDocs(colRef);
-      
-      const data: T[] = [];
-      snapshot.forEach((docSnap: any) => {
-        data.push({ id: docSnap.id, ...docSnap.data() } as T);
-      });
-      
-      console.log(`[DB] ✓ Retrieved ${data.length} records from ${table}`);
-      return data;
+      return await apiFetch<T[]>(`/api/c/${table}`);
     } catch (error: any) {
-      if (error.message.includes('Missing or insufficient permissions')) {
-        console.log(`[DB] ${table} requires authentication - returning empty array`);
-        return [];
-      }
-      
-      console.error(`[DB Select Error] ${table}:`, error.message);
+      console.log(`[DB] select ${table} failed:`, error.message);
       return [];
+    }
+  }
+
+  private async refresh(table: string): Promise<void> {
+    const set = this.listeners.get(table);
+    if (!set || set.size === 0) return;
+    try {
+      const data = await apiFetch<any[]>(`/api/c/${table}`);
+      const serialized = JSON.stringify(data);
+      set.forEach((l) => {
+        if (l.last !== serialized) {
+          l.last = serialized;
+          l.callback(data);
+        }
+      });
+    } catch (error: any) {
+      console.log(`[DB] refresh ${table} failed:`, error.message);
     }
   }
 
@@ -211,219 +47,90 @@ class Database {
     callback: (data: T[]) => void,
     errorCallback?: (error: Error) => void
   ): () => void {
-    try {
-      this.ensureInitialized();
-      
-      const listenerKey = table;
-      if (this.activeListeners.has(listenerKey)) {
-        console.log(`[DB Subscribe] ${table} - Removing existing listener before re-subscribing`);
-        try {
-          this.activeListeners.get(listenerKey)!();
-        } catch (e) {
-          console.log(`[DB Subscribe] ${table} - Old listener cleanup skipped`);
-        }
-        this.activeListeners.delete(listenerKey);
-      }
-      
-      console.log(`[DB Subscribe] ${table}`);
-      
-      const colRef = collection(this.db!, table);
-      
-      const unsubscribe = onSnapshot(
-        colRef,
-        {
-          includeMetadataChanges: false,
-        },
-        (snapshot: any) => {
-          const data: T[] = [];
-          snapshot.forEach((docSnap: any) => {
-            data.push({ id: docSnap.id, ...docSnap.data() } as T);
-          });
-          console.log(`[DB] ✓ Real-time update: ${data.length} records from ${table}`);
-          callback(data);
-        },
-        (error: any) => {
-          if (error.message.includes('Missing or insufficient permissions')) {
-            console.log(`[DB] ${table} requires authentication - providing empty array`);
-            callback([]);
-          } else {
-            console.error('[DB Subscribe Error]', table, error.message);
-          }
-          if (errorCallback) errorCallback(error);
-        }
-      );
-      
-      const cleanup = () => {
-        console.log(`[DB Unsubscribe] ${table}`);
-        unsubscribe();
-        this.activeListeners.delete(listenerKey);
-      };
-      
-      this.activeListeners.set(listenerKey, cleanup);
-      return cleanup;
-    } catch (error: any) {
-      console.error('[DB Subscribe Error]', table, error.message);
-      return () => {};
+    const listener: Listener = { callback: callback as (d: any[]) => void, last: '' };
+    let set = this.listeners.get(table);
+    if (!set) {
+      set = new Set();
+      this.listeners.set(table, set);
     }
+    set.add(listener);
+
+    // initial load: always deliver (even when empty) so loading state resolves
+    apiFetch<T[]>(`/api/c/${table}`)
+      .then((data) => {
+        listener.last = JSON.stringify(data);
+        callback(data);
+      })
+      .catch((error: Error) => {
+        console.log(`[DB] subscribe ${table} error:`, error.message);
+        callback([]);
+        if (errorCallback) errorCallback(error);
+      });
+
+    if (!this.timers.has(table)) {
+      this.timers.set(
+        table,
+        setInterval(() => this.refresh(table), POLL_MS)
+      );
+    }
+
+    return () => {
+      const s = this.listeners.get(table);
+      if (!s) return;
+      s.delete(listener);
+      if (s.size === 0) {
+        this.listeners.delete(table);
+        const t = this.timers.get(table);
+        if (t) clearInterval(t);
+        this.timers.delete(table);
+      }
+    };
   }
 
   unsubscribeAll(): void {
-    console.log(`[DB] Unsubscribing all ${this.activeListeners.size} listeners`);
-    this.activeListeners.forEach((cleanup) => cleanup());
-    this.activeListeners.clear();
+    this.listeners.clear();
+    this.timers.forEach((t) => clearInterval(t));
+    this.timers.clear();
   }
 
-  private removeUndefinedFields(obj: any): any {
-    if (obj === null) {
-      return null;
-    }
-
-    if (obj === undefined) {
-      return null;
-    }
-
-    if (Array.isArray(obj)) {
-      return obj
-        .filter(item => item !== undefined)
-        .map(item => this.removeUndefinedFields(item));
-    }
-
+  private clean(obj: any): any {
+    if (obj === undefined) return null;
+    if (obj === null) return null;
+    if (Array.isArray(obj)) return obj.filter((i) => i !== undefined).map((i) => this.clean(i));
     if (typeof obj === 'object') {
-      const cleaned: any = {};
-      for (const key in obj) {
-        if (obj.hasOwnProperty(key)) {
-          const value = obj[key];
-          if (value !== undefined) {
-            cleaned[key] = this.removeUndefinedFields(value);
-          }
-        }
+      const out: any = {};
+      for (const k of Object.keys(obj)) {
+        if (obj[k] !== undefined) out[k] = this.clean(obj[k]);
       }
-      return cleaned;
+      return out;
     }
-
     return obj;
   }
 
-  async create<T = any>(table: string, data: any, retries = 2): Promise<T> {
-    for (let attempt = 1; attempt <= retries; attempt++) {
-      try {
-        this.ensureInitialized();
-        
-        const id = data.id || Date.now().toString();
-        const docRef = doc(this.db!, table, id);
-        const timestamp = new Date().toISOString();
-        
-        const cleanData = this.removeUndefinedFields(data);
-        
-        const newItem = { 
-          ...cleanData, 
-          id, 
-          createdAt: cleanData.createdAt || timestamp,
-          updatedAt: timestamp
-        };
-        
-        await setDoc(docRef, newItem);
-        console.log(`[DB] ✓ Created ${table}:${id}`);
-        return newItem as T;
-      } catch (error: any) {
-        console.error(`[DB Create Error] ${table} (attempt ${attempt}/${retries}):`, error.message);
-        
-        if (attempt < retries) {
-          await new Promise(resolve => setTimeout(resolve, 1000));
-        } else {
-          throw error;
-        }
-      }
-    }
-    throw new Error('Failed to create after retries');
+  async create<T = any>(table: string, data: any): Promise<T> {
+    const result = await apiFetch<T>(`/api/c/${table}`, { method: 'POST', body: JSON.stringify(this.clean(data)) });
+    void this.refresh(table);
+    return result;
   }
 
-  async update<T = any>(thing: string, data: any, retries = 2): Promise<T> {
-    for (let attempt = 1; attempt <= retries; attempt++) {
-      try {
-        this.ensureInitialized();
-        
-        const [table, id] = thing.split(':');
-        const docRef = doc(this.db!, table, id);
-        
-        const cleanData = this.removeUndefinedFields(data);
-        
-        const updateData = {
-          ...cleanData,
-          id,
-          updatedAt: new Date().toISOString()
-        };
-        
-        await setDoc(docRef, updateData, { merge: true });
-        console.log(`[DB] ✓ Updated ${thing}`);
-        return updateData as T;
-      } catch (error: any) {
-        console.error(`[DB Update Error] ${thing} (attempt ${attempt}/${retries}):`, error.message);
-        
-        if (attempt < retries) {
-          await new Promise(resolve => setTimeout(resolve, 1000));
-        } else {
-          throw error;
-        }
-      }
-    }
-    throw new Error('Failed to update after retries');
+  async update<T = any>(thing: string, data: any): Promise<T> {
+    const [table, id] = thing.split(':');
+    const result = await apiFetch<T>(`/api/c/${table}/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(this.clean(data)),
+    });
+    void this.refresh(table);
+    return result;
   }
 
-  async delete(thing: string, retries = 2): Promise<void> {
-    for (let attempt = 1; attempt <= retries; attempt++) {
-      try {
-        this.ensureInitialized();
-        
-        const [table, id] = thing.split(':');
-        const docRef = doc(this.db!, table, id);
-        
-        await deleteDoc(docRef);
-        console.log(`[DB] ✓ Deleted ${thing}`);
-        return;
-      } catch (error: any) {
-        console.error(`[DB Delete Error] ${thing} (attempt ${attempt}/${retries}):`, error.message);
-        
-        if (attempt < retries) {
-          await new Promise(resolve => setTimeout(resolve, 1000));
-        } else {
-          throw error;
-        }
-      }
-    }
+  async delete(thing: string): Promise<void> {
+    const [table, id] = thing.split(':');
+    await apiFetch(`/api/c/${table}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    void this.refresh(table);
   }
 
-  async upsert<T = any>(table: string, id: string, data: any, retries = 2): Promise<T> {
-    for (let attempt = 1; attempt <= retries; attempt++) {
-      try {
-        this.ensureInitialized();
-        
-        const docRef = doc(this.db!, table, id);
-        const timestamp = new Date().toISOString();
-        
-        const cleanData = this.removeUndefinedFields(data);
-        
-        const result = { 
-          ...cleanData, 
-          id,
-          createdAt: cleanData.createdAt || timestamp,
-          updatedAt: timestamp
-        };
-        
-        await setDoc(docRef, result, { merge: true });
-        console.log(`[DB] ✓ Upserted ${table}:${id}`);
-        return result as T;
-      } catch (error: any) {
-        console.error(`[DB Upsert Error] ${table}:${id}`, error.message);
-        
-        if (attempt < retries) {
-          await new Promise(resolve => setTimeout(resolve, 1000));
-        } else {
-          throw error;
-        }
-      }
-    }
-    throw new Error('Failed to upsert after retries');
+  async upsert<T = any>(table: string, id: string, data: any): Promise<T> {
+    return this.update<T>(`${table}:${id}`, data);
   }
 }
 

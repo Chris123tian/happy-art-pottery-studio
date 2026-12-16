@@ -16,7 +16,7 @@ export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
       formattedNumber = '233' + formattedNumber.substring(1);
     }
 
-    const message = 'Hello! I would like to inquire about Happy Art Pottery Studio.';
+    const message = 'Hello! I would like to inquire about Happy Art Studio.';
     const whatsappUrl = `https://wa.me/${formattedNumber}?text=${encodeURIComponent(message)}`;
 
     Linking.openURL(whatsappUrl).catch(() => {

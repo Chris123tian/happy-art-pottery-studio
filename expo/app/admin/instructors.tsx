@@ -23,6 +23,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { imageService } from '@/services/imageService';
 import { useData } from '@/contexts/DataContext';
 
+const notify = (title: string, msg: string) => {
+  if (Platform.OS === 'web') alert(`${title}: ${msg}`);
+  else Alert.alert(title, msg);
+};
+
 export default function AdminInstructors() {
   console.log('[AdminInstructors] Screen rendered');
   const queryClient = useQueryClient();
@@ -57,7 +62,7 @@ export default function AdminInstructors() {
       if (Platform.OS === 'web') {
         alert('Instructor created successfully!');
       } else {
-        Alert.alert('Success', 'Instructor created successfully!');
+        notify('Success', 'Instructor created successfully!');
       }
       closeModal();
     },
@@ -69,7 +74,7 @@ export default function AdminInstructors() {
       if (Platform.OS === 'web') {
         alert('Failed to create instructor. Please try again.');
       } else {
-        Alert.alert('Error', 'Failed to create instructor. Please try again.');
+        notify('Error', 'Failed to create instructor. Please try again.');
       }
     },
   });
@@ -93,7 +98,7 @@ export default function AdminInstructors() {
       if (Platform.OS === 'web') {
         alert('Instructor updated successfully!');
       } else {
-        Alert.alert('Success', 'Instructor updated successfully!');
+        notify('Success', 'Instructor updated successfully!');
       }
       closeModal();
     },
@@ -105,7 +110,7 @@ export default function AdminInstructors() {
       if (Platform.OS === 'web') {
         alert('Failed to update instructor. Please try again.');
       } else {
-        Alert.alert('Error', 'Failed to update instructor. Please try again.');
+        notify('Error', 'Failed to update instructor. Please try again.');
       }
     },
   });
@@ -130,7 +135,7 @@ export default function AdminInstructors() {
         queryClient.setQueryData(['instructors'], context.previousInstructors);
       }
       console.error('Error deleting instructor:', error);
-      Alert.alert('Error', 'Failed to delete instructor');
+      notify('Error', 'Failed to delete instructor');
     },
   });
 
@@ -149,7 +154,7 @@ export default function AdminInstructors() {
         if (Platform.OS === 'web') {
           alert('Photo selected successfully!');
         } else {
-          Alert.alert('Success', 'Photo selected successfully!');
+          notify('Success', 'Photo selected successfully!');
         }
       }
     } catch (error: any) {
@@ -157,7 +162,7 @@ export default function AdminInstructors() {
       if (Platform.OS === 'web') {
         alert(error?.message || 'Failed to upload image. Please try again.');
       } else {
-        Alert.alert('Error', error?.message || 'Failed to upload image. Please try again.');
+        notify('Error', error?.message || 'Failed to upload image. Please try again.');
       }
     } finally {
       setUploadingImage(false);
@@ -198,7 +203,11 @@ export default function AdminInstructors() {
 
   const handleSave = () => {
     if (!formData.name || !formData.title) {
-      Alert.alert('Error', 'Please fill in all required fields');
+      if (Platform.OS === 'web') {
+        alert('Please fill in all required fields');
+      } else {
+        notify('Error', 'Please fill in all required fields');
+      }
       return;
     }
 
@@ -211,7 +220,7 @@ export default function AdminInstructors() {
       name: formData.name,
       title: formData.title,
       bio: formData.bio,
-      image: formData.image || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80',
+      image: formData.image || '',
       experience: formData.experience,
       specialties: specialtiesArray,
       featured: formData.featured,
@@ -225,6 +234,12 @@ export default function AdminInstructors() {
   };
 
   const handleDelete = (instructor: Instructor) => {
+    if (Platform.OS === 'web') {
+      if (confirm(`Are you sure you want to delete ${instructor.name}?`)) {
+        deleteMutation.mutate({ id: instructor.id, imageUrl: instructor.image });
+      }
+      return;
+    }
     Alert.alert(
       'Delete Instructor',
       `Are you sure you want to delete ${instructor.name}?`,

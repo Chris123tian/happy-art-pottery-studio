@@ -50,3 +50,16 @@ Seven improvements to the Happy Art pottery studio website covering performance,
 - [x] Admin can upload custom images for each service from the admin settings
 - [x] Services section will look more visual and engaging with images alongside text
 - [x] Images stored in the database and manageable from admin panel
+
+---
+
+## Update (December 2026)
+- [x] Service and class images shown whole (contain)
+- [x] Paystack 30% deposit + receipt sent to WhatsApp
+- [x] Blog removed
+- [x] Disclaimer added (booking page + home page)
+- [x] New activities: Pot Designing, Lamp & Shade Painting, Textured Art
+- [x] "Pottery Studio" renamed to "Art Studio"
+- [x] About text rewritten
+- [x] Instructor delete/photo update fixed
+- [x] Cloudflare Durable Object backend + data migration (preview done; production needs publish, then `scripts/migrate.ts`)

@@ -61,7 +61,7 @@ export default function AdminLogin() {
             <Lock color={theme.colors.white} size={48} />
           </View>
           <Text style={styles.title}>Admin Login</Text>
-          <Text style={styles.subtitle}>Happy Art Pottery Studio</Text>
+          <Text style={styles.subtitle}>Happy Art Studio</Text>
         </View>
 
         <View style={styles.form}>

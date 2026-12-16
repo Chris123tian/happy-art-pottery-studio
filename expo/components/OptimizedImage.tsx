@@ -20,13 +20,14 @@ interface OptimizedImageProps {
   fallbackUri?: string;
 }
 
-const DEFAULT_POTTERY_FALLBACK = 'https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?w=800&auto=format&fit=crop&q=80';
+const DEFAULT_POTTERY_FALLBACK = '';
 
 export function getProxyUrl(url: string, width?: number): string {
   if (!url) return '';
   if (!url.startsWith('http')) return url;
   if (url.includes('wsrv.nl')) return url;
   if (url.includes('cloudinary.com')) return url;
+  if (url.includes('/api/images/')) return url;
   if (url.includes('unsplash.com')) return url;
   if (url.startsWith('data:image/')) return url;
   // Firebase Storage has its own CDN — proxy is counterproductive and slow
@@ -88,7 +89,7 @@ function OptimizedImageComponent({
   const fixedUri = fixFirebaseStorageUrl(uri || '');
   const isBase64 = fixedUri.startsWith('data:image/');
   const isCloudinary = fixedUri.includes('cloudinary.com');
-  const isUnsplash = fixedUri.includes('unsplash.com');
+  const isUnsplash = fixedUri.includes('unsplash.com') || fixedUri.includes('/api/images/');
 
   const activeUri = useFallbackImage ? (fallbackUri || DEFAULT_POTTERY_FALLBACK) : fixedUri;
 

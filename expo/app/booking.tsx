@@ -20,6 +20,10 @@ import { theme } from '@/constants/theme';
 import { useData } from '@/contexts/DataContext';
 import { seedPriceList } from '@/services/seedData';
 import { PriceList } from '@/types';
+import { useLocalSearchParams } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { BACKEND_URL, apiFetch } from '@/services/api';
+import { DISCLAIMER_TITLE, DISCLAIMER_POINTS } from '@/constants/disclaimer';
 
 const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const FULL_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -32,7 +36,12 @@ export default function Booking() {
   const [phone, setPhone] = useState('');
   const [numberOfPersons, setNumberOfPersons] = useState('1');
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
-  const [classType, setClassType] = useState<'Pot Making' | 'Pot Painting'>('Pot Making');
+  const [classType, setClassType] = useState<string>('Pot Making');
+  const [email, setEmail] = useState('');
+  const [agreed, setAgreed] = useState(false);
+  const [receipt, setReceipt] = useState<any>(null);
+  const [verifying, setVerifying] = useState(false);
+  const params = useLocalSearchParams<{ reference?: string; trxref?: string }>();
   const [time, setTime] = useState('');
   const [classModalVisible, setClassModalVisible] = useState(false);
   const [timeModalVisible, setTimeModalVisible] = useState(false);
@@ -56,7 +65,7 @@ export default function Booking() {
     '3:30 PM',
   ];
 
-  const classOptions = ['Pot Making', 'Pot Painting'];
+  const classOptions = ['Pot Making', 'Pot Painting', 'Pot Designing', 'Lamp & Shade Painting', 'Textured Art'];
 
   const formattedDate = useMemo(() => {
     if (!selectedDate) return '';
@@ -116,43 +125,126 @@ export default function Booking() {
     }
   }, [calendarMonth]);
 
-  const handleSubmit = async () => {
-    if (!name || !phone || !numberOfPersons || !selectedDate || !time) {
-      if (Platform.OS === 'web') {
-        alert('Please fill in all fields');
+  const notify = (msg: string) => {
+    if (Platform.OS === 'web') alert(msg);
+    else Alert.alert('Happy Art', msg);
+  };
+
+  const sendReceiptToWhatsApp = useCallback(async (b: any) => {
+    const text = `BOOKING CONFIRMATION RECEIPT\nHappy Art Studio\n\nReceipt No: ${b.receiptNumber}\nName: ${b.name}\nPhone: ${b.phone}\nEmail: ${b.email || ''}\nClass: ${b.classType}\nPersons: ${b.numberOfPersons}\nDate: ${b.date} (${b.day})\nTime: ${b.time || ''}\n\nEstimated total: GHS ${b.totalEstimate}\nDeposit paid (30%): GHS ${b.depositAmount}\nPayment ref: ${b.paymentReference}\nPaid: ${b.paidAt ? new Date(b.paidAt).toLocaleString() : ''}`;
+    try {
+      await Linking.openURL(`https://wa.me/233244311110?text=${encodeURIComponent(text)}`);
+    } catch (e) {
+      console.warn('[Booking] WhatsApp open failed', e);
+    }
+  }, []);
+
+  const verifyPayment = useCallback(async (reference: string) => {
+    setVerifying(true);
+    try {
+      const out = await apiFetch<any>(`/api/paystack/verify/${encodeURIComponent(reference)}`);
+      if (out.paid && out.booking) {
+        setReceipt(out.booking);
+        await sendReceiptToWhatsApp(out.booking);
       } else {
-        Alert.alert('Error', 'Please fill in all fields');
+        notify('We could not confirm your payment yet. If you were charged, please contact us on WhatsApp with your reference: ' + reference);
       }
+    } catch (e: any) {
+      notify(e?.message || 'Could not verify payment.');
+    } finally {
+      setVerifying(false);
+    }
+  }, [sendReceiptToWhatsApp]);
+
+  const handledRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const ref = (params.reference || params.trxref) as string | undefined;
+    if (ref && handledRef.current !== ref) {
+      handledRef.current = ref;
+      verifyPayment(ref);
+    }
+  }, [params.reference, params.trxref, verifyPayment]);
+
+  const handleSubmit = async () => {
+    if (!name || !phone || !email || !numberOfPersons || !selectedDate || !time) {
+      notify('Please fill in all fields, including your email.');
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      notify('Please enter a valid email address.');
+      return;
+    }
+    if (!agreed) {
+      notify('Please accept the Happy Art disclaimer to continue.');
       return;
     }
 
     setIsSubmitting(true);
-
     try {
-      const message = `Hello! I would like to book a pottery class at Happy Art.\n\nName: ${name}\nPhone: ${phone}\nNumber of Persons: ${numberOfPersons}\nDate: ${formattedDate}\nDay: ${formattedDay}\nTime: ${time}\nClass Type: ${classType}\n\nPlease confirm my booking. Thank you!`;
-
-      const formattedNumber = '233244311110';
-
-      const whatsappUrl = `https://wa.me/${formattedNumber}?text=${encodeURIComponent(message)}`;
-
-      await Linking.openURL(whatsappUrl);
-
-      setName('');
-      setPhone('');
-      setNumberOfPersons('1');
-      setSelectedDate(null);
-      setTime('');
-    } catch (error) {
-      console.error('[Booking] Error submitting booking:', error);
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const dateISO = `${selectedDate.getFullYear()}-${pad(selectedDate.getMonth() + 1)}-${pad(selectedDate.getDate())}`;
+      const booking = await apiFetch<any>('/api/c/bookings', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: Date.now().toString(),
+          name: name.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          numberOfPersons: parseInt(numberOfPersons, 10) || 1,
+          date: formattedDate,
+          dateISO,
+          day: formattedDay,
+          time,
+          classType,
+          bookingMethod: 'paystack',
+          status: 'pending',
+          createdAt: new Date().toISOString(),
+        }),
+      });
+      const callbackUrl = Platform.OS === 'web' && typeof window !== 'undefined'
+        ? `${window.location.origin}/booking`
+        : `${BACKEND_URL}/paystack/done`;
+      const init = await apiFetch<any>('/api/paystack/initialize', {
+        method: 'POST',
+        body: JSON.stringify({ bookingId: booking.id, email: email.trim(), callbackUrl }),
+      });
       if (Platform.OS === 'web') {
-        alert('Failed to submit booking. Please try again.');
-      } else {
-        Alert.alert('Error', 'Failed to submit booking. Please try again.');
+        window.location.href = init.authorizationUrl;
+        return;
       }
+      await WebBrowser.openBrowserAsync(init.authorizationUrl);
+      await verifyPayment(init.reference);
+    } catch (error: any) {
+      console.error('[Booking] Error submitting booking:', error);
+      notify(error?.message || 'Failed to submit booking. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  if (receipt) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <Header />
+        <ScrollView style={styles.scrollView} contentContainerStyle={{ padding: theme.spacing.md }}>
+          <View style={styles.infoBox}>
+            <Text style={styles.title}>Booking Confirmed</Text>
+            <Text style={styles.infoTitle}>Receipt {receipt.receiptNumber}</Text>
+            <Text style={styles.infoText}>Name: {receipt.name}</Text>
+            <Text style={styles.infoText}>Class: {receipt.classType} ({receipt.numberOfPersons} person(s))</Text>
+            <Text style={styles.infoText}>Date: {receipt.date} ({receipt.day}), {receipt.time}</Text>
+            <Text style={styles.infoText}>Estimated total: GHS {receipt.totalEstimate}</Text>
+            <Text style={styles.infoText}>Deposit paid: GHS {receipt.depositAmount}</Text>
+            <Text style={styles.infoText}>Reference: {receipt.paymentReference}</Text>
+          </View>
+          <View style={{ height: theme.spacing.md }} />
+          <Button title="Send receipt to Happy Art on WhatsApp" onPress={() => sendReceiptToWhatsApp(receipt)} />
+          <View style={{ height: theme.spacing.sm }} />
+          <Button title="Make another booking" variant="outline" onPress={() => { setReceipt(null); setName(''); setPhone(''); setEmail(''); setAgreed(false); setNumberOfPersons('1'); setSelectedDate(null); setTime(''); }} />
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={['top']} testID="booking-screen">
@@ -161,7 +253,7 @@ export default function Booking() {
         <View style={styles.header}>
           <Text style={styles.title}>Book a Class</Text>
           <Text style={styles.subtitle}>
-            Fill in the form below and we&apos;ll contact you via WhatsApp
+            Fill in the form and pay a 30% deposit securely with Paystack to confirm your booking
           </Text>
         </View>
 
@@ -262,6 +354,19 @@ export default function Booking() {
           </View>
 
           <View style={styles.inputGroup}>
+            <Text style={styles.label}>Email *</Text>
+            <TextInput
+              style={styles.input}
+              value={email}
+              onChangeText={setEmail}
+              placeholder="you@example.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              placeholderTextColor={theme.colors.textLight}
+            />
+          </View>
+
+          <View style={styles.inputGroup}>
             <Text style={styles.label}>Number of Persons *</Text>
             <TextInput
               style={styles.input}
@@ -322,10 +427,22 @@ export default function Booking() {
             <Text style={styles.infoText}>(Closed Wednesdays & Sundays)</Text>
           </View>
 
-          <Button 
-            title={isSubmitting ? 'Submitting...' : 'Submit Booking via WhatsApp'} 
+          <View style={styles.infoBox}>
+            <Text style={styles.infoTitle}>{DISCLAIMER_TITLE}</Text>
+            {DISCLAIMER_POINTS.map((p, i) => (
+              <Text key={i} style={styles.infoText}>• {p}</Text>
+            ))}
+          </View>
+
+          <TouchableOpacity onPress={() => setAgreed(!agreed)} activeOpacity={0.7} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <View style={{ width: 22, height: 22, borderRadius: 4, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: agreed ? theme.colors.primary : 'transparent' }} />
+            <Text style={[styles.infoText, { flex: 1 }]}>I have read and accept the Happy Art disclaimer</Text>
+          </TouchableOpacity>
+
+          <Button
+            title={verifying ? 'Confirming payment...' : isSubmitting ? 'Please wait...' : 'Pay 30% Deposit with Paystack'}
             onPress={handleSubmit}
-            disabled={isSubmitting}
+            disabled={isSubmitting || verifying}
           />
         </View>
       </ScrollView>
@@ -476,7 +593,7 @@ export default function Booking() {
                   classType === option && styles.optionButtonSelected,
                 ]}
                 onPress={() => {
-                  setClassType(option as 'Pot Making' | 'Pot Painting');
+                  setClassType(option);
                   setClassModalVisible(false);
                 }}
               >

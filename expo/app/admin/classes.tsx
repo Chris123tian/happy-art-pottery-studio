@@ -132,7 +132,7 @@ export default function AdminClasses() {
       description: formData.description,
       level: formData.level,
       category: formData.category,
-      image: formData.image || 'https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?w=800',
+      image: formData.image || '',
       featured: false,
     };
 

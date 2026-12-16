@@ -17,7 +17,6 @@ function RootLayoutNav() {
       <Stack.Screen name="classes" />
       <Stack.Screen name="events" />
       <Stack.Screen name="gallery" />
-      <Stack.Screen name="blog" />
       <Stack.Screen name="booking" />
       <Stack.Screen name="contact" />
       <Stack.Screen name="modal" options={{ presentation: 'modal' }} />

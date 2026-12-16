@@ -1,0 +1,16 @@
+{
+  "name": "web-happy-art-api",
+  "main": "index.ts",
+  "compatibility_date": "2026-04-29",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "STORE", "class_name": "Store" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Store"] }
+  ]
+}
