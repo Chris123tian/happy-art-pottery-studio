@@ -80,3 +80,4 @@ Seven improvements to the Happy Art pottery studio website covering performance,
 - [x] Disclaimer redesigned: titled sections with icons, numbered alternatives, closing note (same wording); shared on home + booking
 - [x] Netlify npm build fixed: TypeScript pinned to ~5.9.3 (surrealdb peer needs ^5), react overrides written as explicit 19.3.0 instead of Bun-only $react, stale SDK54 package-lock removed
 - [x] Event images now show the whole photo (home Upcoming Events + Events page + admin preview): fixed heights removed, frame takes each photo's own shape
+- [x] Pay button wording restored: 'Pay 30% Deposit + Service Charge with Paystack'
