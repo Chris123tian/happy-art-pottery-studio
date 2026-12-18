@@ -348,6 +348,15 @@ export default function AdminEvents() {
 
             <TextInput
               style={styles.input}
+              value={formData.price}
+              onChangeText={(text) => setFormData((prev) => ({ ...prev, price: text }))}
+              placeholder="Price per person (GHS) - used for the 30% deposit"
+              keyboardType="numeric"
+              placeholderTextColor={theme.colors.textLight}
+            />
+
+            <TextInput
+              style={styles.input}
               value={formData.maxParticipants}
               onChangeText={(text) => setFormData((prev) => ({ ...prev, maxParticipants: text }))}
               placeholder="Max Participants"
@@ -409,6 +418,9 @@ export default function AdminEvents() {
                   <Text style={styles.eventDetail}>Duration: {event.duration}</Text>
                   <Text style={styles.eventDetail}>
                     Capacity: {event.currentParticipants}/{event.maxParticipants}
+                  </Text>
+                  <Text style={styles.eventDetail}>
+                    Price: {event.price > 0 ? `GHS ${event.price} per person (30% deposit to book)` : 'Not set - set a price so customers can pay the 30% deposit'}
                   </Text>
                   {event.instructor && (
                     <Text style={styles.eventDetail}>Instructor: {event.instructor}</Text>

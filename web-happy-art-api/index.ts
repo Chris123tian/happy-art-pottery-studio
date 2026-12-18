@@ -384,7 +384,19 @@ export default {
         if (!env.PAYSTACK_SECRET_KEY) return json(req, { error: "paystack_not_configured" }, 500);
         if (!email || !/^\S+@\S+\.\S+$/.test(email)) return json(req, { error: "valid_email_required" }, 400);
         const settings = (await store.list("settings"))[0];
-        const total = estimateTotal(settings?.priceList, booking.classType, Number(booking.numberOfPersons) || 1, booking.dateISO);
+        const persons = Number(booking.numberOfPersons) || 1;
+        let total: number;
+        if (booking.bookingType === "event" || booking.eventId) {
+          // Event bookings: price comes from the event itself (set by admin), never from the client.
+          const ev = (await store.list("events")).find((e: any) => String(e.id) === String(booking.eventId));
+          const price = Number(ev?.price) || 0;
+          if (!ev || !(price > 0)) return json(req, { error: "event_price_not_set" }, 400);
+          const remaining = (Number(ev.maxParticipants) || 0) - (Number(ev.currentParticipants) || 0);
+          if (Number(ev.maxParticipants) > 0 && persons > remaining) return json(req, { error: "event_full" }, 400);
+          total = Math.round(price * persons * 100) / 100;
+        } else {
+          total = estimateTotal(settings?.priceList, booking.classType, persons, booking.dateISO);
+        }
         const deposit = Math.round(total * DEPOSIT_RATE * 100) / 100;
         // Gross up for Paystack's 1.95% fee: charge = deposit / (1 - 0.0195), rounded up to the pesewa.
         const chargeAmount = Math.ceil((deposit / (1 - PAYSTACK_FEE_RATE)) * 100) / 100;
@@ -401,7 +413,7 @@ export default {
             channels: ["card", "mobile_money", "bank_transfer"],
             reference,
             callback_url: callbackUrl || `${url.origin}/paystack/done`,
-            metadata: { bookingId, name: booking.name, classType: booking.classType },
+            metadata: { bookingId, name: booking.name, classType: booking.classType || (booking.eventId ? `Event: ${booking.eventTitle || booking.eventId}` : "") },
           }),
         });
         const out = (await res.json()) as any;
@@ -439,6 +451,14 @@ export default {
               paidAt: out.data.paid_at || new Date().toISOString(),
               receiptNumber: `HA-${String(bookingId).slice(-6)}`,
             });
+        if (!booking.depositPaid && booking.eventId) {
+          const ev = (await store.list("events")).find((e: any) => String(e.id) === String(booking.eventId));
+          if (ev) {
+            await store.merge("events", String(ev.id), {
+              currentParticipants: (Number(ev.currentParticipants) || 0) + (Number(booking.numberOfPersons) || 1),
+            });
+          }
+        }
         return json(req, { paid: true, booking: updated });
       }
 

@@ -86,3 +86,7 @@ Seven improvements to the Happy Art pottery studio website covering performance,
 - [x] Price list: "POT PAINTING" title removed; activities shown as highlighted rows with prices
 - [x] Admin can edit, delete and add home page services
 - [x] Pay button now reads "Pay 30% Deposit" (service charge still in amount charged and receipt)
+- [x] Event bookings now pay the same 30% deposit via Paystack as class bookings: email + disclaimer on the event form, price taken from the event (server-checked), receipt + WhatsApp on return; events with no price set fall back to WhatsApp booking
+- [x] Admin Events form now has a "Price per person (GHS)" field (it was missing, so every event was saved at GHS 0)
+- [x] Verified live on production with temporary events: GHS 100 x 2 persons -> total 200, deposit 60, charge 61.20; unpriced event rejected; test records deleted
+- [x] Services show two-across on phones too (were one-across below 480px)

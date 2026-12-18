@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -14,13 +14,17 @@ import {
 } from 'react-native';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Calendar, Clock, Users, MapPin, X } from 'lucide-react-native';
+import { Calendar, Clock, Users, MapPin, X, CreditCard } from 'lucide-react-native';
 import { Header } from '@/components/Header';
 import { Button } from '@/components/Button';
 import { FloatingWhatsApp } from '@/components/FloatingWhatsApp';
 import { theme } from '@/constants/theme';
 import { useData } from '@/contexts/DataContext';
 import { Event } from '@/types';
+import { useLocalSearchParams } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { BACKEND_URL, apiFetch } from '@/services/api';
+import { DisclaimerCard } from '@/components/DisclaimerCard';
 
 export default function Events() {
   console.log('[Events] Screen rendered');
@@ -34,8 +38,14 @@ export default function Events() {
   const [bookingForm, setBookingForm] = useState({
     name: '',
     phone: '',
+    email: '',
     numberOfPersons: '1',
   });
+  const [agreed, setAgreed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [receipt, setReceipt] = useState<any>(null);
+  const params = useLocalSearchParams<{ reference?: string; trxref?: string }>();
 
   const events = useMemo(
     () => [...rawEvents].sort((a, b) => 
@@ -79,29 +89,85 @@ export default function Events() {
 
   const openBookingModal = useCallback((event: Event) => {
     setSelectedEvent(event);
-    setBookingForm({ name: '', phone: '', numberOfPersons: '1' });
+    setBookingForm({ name: '', phone: '', email: '', numberOfPersons: '1' });
+    setAgreed(false);
     setBookingModalVisible(true);
   }, []);
+
+  const notify = useCallback((msg: string) => {
+    if (Platform.OS === 'web') alert(msg);
+    else Alert.alert('Happy Art', msg);
+  }, []);
+
+  const toISODate = useCallback((dateString: string) => {
+    const clean = String(dateString || '').replace(/(\d+)(st|nd|rd|th)\b/gi, '$1').trim();
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(clean);
+    if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+    const d = new Date(clean);
+    if (isNaN(d.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }, []);
+
+  const sendReceiptToWhatsApp = useCallback(async (b: any) => {
+    const text = `BOOKING CONFIRMATION RECEIPT\nHappy Art\n\nReceipt No: ${b.receiptNumber}\nName: ${b.name}\nPhone: ${b.phone}\nEmail: ${b.email || ''}\nClass: ${b.classType}\nPersons: ${b.numberOfPersons}\nDate: ${b.date} (${b.day})\nTime: ${b.time || ''}\n\nEstimated total: GHS ${b.totalEstimate}\nDeposit (30%): GHS ${b.depositAmount}\nService charge (Paystack fee): GHS ${b.serviceCharge ?? 0}\nTotal paid: GHS ${b.chargeAmount ?? b.depositAmount}\nPayment ref: ${b.paymentReference}\nPaid: ${b.paidAt ? new Date(b.paidAt).toLocaleString() : ''}`;
+    try {
+      await Linking.openURL(`https://wa.me/233244311110?text=${encodeURIComponent(text)}`);
+    } catch (e) {
+      console.warn('[Events] WhatsApp open failed', e);
+    }
+  }, []);
+
+  const verifyPayment = useCallback(async (reference: string) => {
+    setVerifying(true);
+    try {
+      const out = await apiFetch<any>(`/api/paystack/verify/${encodeURIComponent(reference)}`);
+      if (out.paid && out.booking) {
+        setReceipt(out.booking);
+        setBookingModalVisible(false);
+        await sendReceiptToWhatsApp(out.booking);
+      } else {
+        notify('We could not confirm your payment yet. If you were charged, please contact us on WhatsApp with your reference: ' + reference);
+      }
+    } catch (e: any) {
+      notify(e?.message || 'Could not verify payment.');
+    } finally {
+      setVerifying(false);
+    }
+  }, [notify, sendReceiptToWhatsApp]);
+
+  const handledRef = useRef<string | null>(null);
+  React.useEffect(() => {
+    const ref = (params.reference || params.trxref) as string | undefined;
+    if (ref && handledRef.current !== ref) {
+      handledRef.current = ref;
+      verifyPayment(ref);
+    }
+  }, [params.reference, params.trxref, verifyPayment]);
 
   const closeBookingModal = useCallback(() => {
     setBookingModalVisible(false);
     setSelectedEvent(null);
   }, []);
 
-  const handleBookEvent = () => {
-    console.log('[Events] Booking event:', selectedEvent?.title);
+  const handleBookEvent = async () => {
+    if (!selectedEvent) return;
     if (!bookingForm.name || !bookingForm.phone || !bookingForm.numberOfPersons) {
-      if (Platform.OS === 'web') {
-        alert('Please fill in all fields');
-      } else {
-        Alert.alert('Error', 'Please fill in all fields');
-      }
+      notify('Please fill in all fields');
+      return;
+    }
+    const persons = parseInt(bookingForm.numberOfPersons, 10) || 0;
+    const remaining = (selectedEvent.maxParticipants || 0) - (selectedEvent.currentParticipants || 0);
+    if (!(persons >= 1) || (selectedEvent.maxParticipants > 0 && persons > remaining)) {
+      notify(`Please enter 1 to ${Math.max(remaining, 0)} person(s) for this event.`);
       return;
     }
 
-    if (!selectedEvent) return;
-
-    const message = `Hello! I would like to book for the event at Happy Art.
+    const price = Number(selectedEvent.price) || 0;
+    if (!(price > 0)) {
+      // No price set by the admin yet, so there is no amount to take a deposit on.
+      // Fall back to the WhatsApp booking message until a price is set.
+      const message = `Hello! I would like to book for the event at Happy Art.
 
 Event: ${selectedEvent.title}
 Date: ${formatDate(selectedEvent.date)}
@@ -112,21 +178,79 @@ Phone: ${bookingForm.phone}
 Number of Persons: ${bookingForm.numberOfPersons}
 
 Please confirm my booking. Thank you!`;
+      Linking.openURL(`https://wa.me/233244311110?text=${encodeURIComponent(message)}`).catch(() => notify('Could not open WhatsApp'));
+      closeBookingModal();
+      return;
+    }
 
-    const formattedNumber = '233244311110';
+    if (!bookingForm.email || !/^\S+@\S+\.\S+$/.test(bookingForm.email.trim())) {
+      notify('Please enter a valid email address.');
+      return;
+    }
+    if (!agreed) {
+      notify('Please accept the Happy Art disclaimer to continue.');
+      return;
+    }
+    const dateISO = toISODate(selectedEvent.date);
+    if (!dateISO) {
+      notify('This event date is not set correctly yet. Please book via WhatsApp below.');
+      return;
+    }
 
-    const whatsappUrl = `https://wa.me/${formattedNumber}?text=${encodeURIComponent(message)}`;
-
-    Linking.openURL(whatsappUrl).catch(() => {
+    setIsSubmitting(true);
+    try {
+      const [y, mo, da] = dateISO.split('-').map(Number);
+      const eventDate = new Date(y, mo - 1, da);
+      const FULL_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const booking = await apiFetch<any>('/api/c/bookings', {
+        method: 'POST',
+        body: JSON.stringify({
+          id: Date.now().toString(),
+          name: bookingForm.name.trim(),
+          phone: bookingForm.phone.trim(),
+          email: bookingForm.email.trim(),
+          numberOfPersons: persons,
+          date: formatDate(selectedEvent.date),
+          dateISO,
+          day: FULL_DAYS[eventDate.getDay()],
+          time: selectedEvent.time,
+          classType: `Event: ${selectedEvent.title}`,
+          bookingType: 'event',
+          eventId: selectedEvent.id,
+          eventTitle: selectedEvent.title,
+          bookingMethod: 'paystack',
+          status: 'pending',
+          createdAt: new Date().toISOString(),
+        }),
+      });
+      const callbackUrl = Platform.OS === 'web' && typeof window !== 'undefined'
+        ? `${window.location.origin}/events`
+        : `${BACKEND_URL}/paystack/done`;
+      const init = await apiFetch<any>('/api/paystack/initialize', {
+        method: 'POST',
+        body: JSON.stringify({ bookingId: booking.id, email: bookingForm.email.trim(), callbackUrl }),
+      });
       if (Platform.OS === 'web') {
-        alert('Could not open WhatsApp');
-      } else {
-        Alert.alert('Error', 'Could not open WhatsApp');
+        window.location.href = init.authorizationUrl;
+        return;
       }
-    });
-
-    closeBookingModal();
+      await WebBrowser.openBrowserAsync(init.authorizationUrl);
+      await verifyPayment(init.reference);
+    } catch (error: any) {
+      console.error('[Events] Error booking event:', error);
+      notify(error?.message === 'event_price_not_set'
+        ? 'This event has no ticket price set yet. Please book via WhatsApp.'
+        : error?.message || 'Failed to submit booking. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  const modalPersons = parseInt(bookingForm.numberOfPersons, 10) || 0;
+  const modalPrice = Number(selectedEvent?.price) || 0;
+  const modalTotal = Math.round(modalPrice * modalPersons * 100) / 100;
+  const modalDeposit = Math.round(modalTotal * 0.3 * 100) / 100;
+  const modalCharge = modalDeposit > 0 ? Math.ceil((modalDeposit / (1 - 0.0195)) * 100) / 100 : 0;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']} testID="events-screen">
@@ -138,6 +262,32 @@ Please confirm my booking. Thank you!`;
             Join us for special workshops, classes, and pottery experiences
           </Text>
         </View>
+
+        {receipt && (
+          <View style={{ padding: theme.spacing.md }}>
+            <View style={styles.receiptCard}>
+              <Text style={styles.receiptTitle}>Booking Confirmed</Text>
+              <Text style={styles.receiptText}>Receipt {receipt.receiptNumber}</Text>
+              <Text style={styles.receiptText}>Name: {receipt.name}</Text>
+              <Text style={styles.receiptText}>Event: {receipt.eventTitle || receipt.classType} ({receipt.numberOfPersons} person(s))</Text>
+              <Text style={styles.receiptText}>Date: {receipt.date} ({receipt.day}), {receipt.time}</Text>
+              <Text style={styles.receiptText}>Estimated total: GHS {receipt.totalEstimate}</Text>
+              <Text style={styles.receiptText}>Deposit (30%): GHS {receipt.depositAmount}</Text>
+              <Text style={styles.receiptText}>Service charge: GHS {receipt.serviceCharge ?? 0}</Text>
+              <Text style={styles.receiptText}>Total paid: GHS {receipt.chargeAmount ?? receipt.depositAmount}</Text>
+              <Text style={styles.receiptText}>Reference: {receipt.paymentReference}</Text>
+            </View>
+            <View style={{ height: theme.spacing.sm }} />
+            <Button title="Send receipt to Happy Art on WhatsApp" onPress={() => sendReceiptToWhatsApp(receipt)} />
+            <View style={{ height: theme.spacing.sm }} />
+            <Button title="Done" variant="outline" onPress={() => setReceipt(null)} />
+          </View>
+        )}
+        {verifying && (
+          <Text style={{ textAlign: 'center', padding: theme.spacing.md, color: theme.colors.textLight }}>
+            Confirming your payment...
+          </Text>
+        )}
 
         <View style={[styles.content, isLargeScreen && styles.contentLarge]}>
           {events.length === 0 ? (
@@ -183,6 +333,14 @@ Please confirm my booking. Thank you!`;
                         {event.currentParticipants}/{event.maxParticipants} enrolled
                       </Text>
                     </View>
+                    {event.price > 0 ? (
+                      <View style={styles.detailRow}>
+                        <CreditCard color={theme.colors.primary} size={20} />
+                        <Text style={styles.detailText}>
+                          GHS {event.price} per person · pay the 30% deposit to book
+                        </Text>
+                      </View>
+                    ) : null}
                     <View style={styles.detailRow}>
                       <MapPin color={theme.colors.primary} size={20} />
                       <Text style={styles.detailText}>
@@ -259,6 +417,19 @@ Please confirm my booking. Thank you!`;
               </View>
 
               <View style={styles.formGroup}>
+                <Text style={styles.formLabel}>Email Address *</Text>
+                <TextInput
+                  style={styles.formInput}
+                  value={bookingForm.email}
+                  onChangeText={(text) => setBookingForm({ ...bookingForm, email: text })}
+                  placeholder="Enter your email address"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  placeholderTextColor={theme.colors.textLight}
+                />
+              </View>
+
+              <View style={styles.formGroup}>
                 <Text style={styles.formLabel}>Number of Persons *</Text>
                 <TextInput
                   style={styles.formInput}
@@ -272,6 +443,34 @@ Please confirm my booking. Thank you!`;
                 />
               </View>
 
+              {modalPrice > 0 ? (
+                <View style={styles.infoBox}>
+                  <Text style={styles.infoTitle}>Payment</Text>
+                  <Text style={styles.infoText}>Estimated total: GHS {modalTotal.toFixed(2)}</Text>
+                  <Text style={styles.infoText}>Deposit (30%): GHS {modalDeposit.toFixed(2)}</Text>
+                  <Text style={styles.infoText}>Service charge (Paystack fee): GHS {Math.max(modalCharge - modalDeposit, 0).toFixed(2)}</Text>
+                  <Text style={styles.infoText}>Total paid today: GHS {modalCharge.toFixed(2)}</Text>
+                  <Text style={styles.infoText}>The balance is paid at Happy Art before the event.</Text>
+                </View>
+              ) : (
+                <View style={styles.infoBox}>
+                  <Text style={styles.infoTitle}>Payment</Text>
+                  <Text style={styles.infoText}>
+                    This event has no ticket price set yet, so booking is confirmed on WhatsApp for now.
+                  </Text>
+                </View>
+              )}
+
+              {!!modalPrice && (
+                <>
+                  <DisclaimerCard compact />
+                  <TouchableOpacity onPress={() => setAgreed(!agreed)} activeOpacity={0.7} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: theme.spacing.sm }}>
+                    <View style={{ width: 22, height: 22, borderRadius: 4, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: agreed ? theme.colors.primary : 'transparent' }} />
+                    <Text style={[styles.infoText, { flex: 1 }]}>I have read and accept the Happy Art disclaimer</Text>
+                  </TouchableOpacity>
+                </>
+              )}
+
               <View style={styles.infoBox}>
                 <Text style={styles.infoTitle}>Studio Hours</Text>
                 <Text style={styles.infoText}>Monday - Saturday: 1:00 PM - 5:30 PM</Text>
@@ -283,8 +482,14 @@ Please confirm my booking. Thank you!`;
               <TouchableOpacity style={styles.cancelButton} onPress={closeBookingModal}>
                 <Text style={styles.cancelButtonText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.submitButton} onPress={handleBookEvent}>
-                <Text style={styles.submitButtonText}>Submit via WhatsApp</Text>
+              <TouchableOpacity
+                style={[styles.submitButton, isSubmitting && { opacity: 0.6 }]}
+                onPress={handleBookEvent}
+                disabled={isSubmitting}
+              >
+                <Text style={styles.submitButtonText}>
+                  {isSubmitting ? 'Please wait...' : modalPrice > 0 ? 'Pay 30% Deposit' : 'Submit via WhatsApp'}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -513,6 +718,22 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.border,
     alignItems: 'center',
+  },
+  receiptCard: {
+    backgroundColor: theme.colors.accent,
+    padding: theme.spacing.lg,
+    borderRadius: theme.borderRadius.lg,
+    gap: theme.spacing.xs,
+  },
+  receiptTitle: {
+    fontSize: 20,
+    fontWeight: '700' as const,
+    color: theme.colors.secondary,
+    marginBottom: theme.spacing.sm,
+  },
+  receiptText: {
+    fontSize: 14,
+    color: theme.colors.text,
   },
   cancelButtonText: {
     fontSize: 16,

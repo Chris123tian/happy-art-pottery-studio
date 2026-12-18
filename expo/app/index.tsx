@@ -607,7 +607,7 @@ export default function Home() {
                 </Animated.View>
 
                 <View style={styles.heroOverlay}>
-                  <Text style={[styles.heroTitle, isLargeScreen && { fontSize: 40 }, isExtraLarge && { fontSize: 48 }]}>{displaySettings?.studioName || 'Happy Art Studio'}</Text>
+                  <Text style={[styles.heroTitle, isLargeScreen && { fontSize: 40 }, isExtraLarge && { fontSize: 48 }]}>{displaySettings?.studioName || 'Happy Art'}</Text>
                   <Text style={[styles.heroSubtitle, isLargeScreen && { fontSize: 18, maxWidth: 600 }]}>{displaySettings?.tagline || 'Creating Beautiful Pottery Together'}</Text>
                   <Button
                     title="Book a Class"
@@ -641,7 +641,7 @@ export default function Home() {
 
         {/* ABOUT - side by side on large screens */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>About {displaySettings?.studioName || 'Happy Art Studio'}</Text>
+          <Text style={styles.sectionTitle}>About {displaySettings?.studioName || 'Happy Art'}</Text>
           <View style={[styles.aboutContent, isLargeScreen && styles.aboutContentLarge]}>
             <OptimizedImage
               uri={displaySettings?.aboutImage}
@@ -663,7 +663,7 @@ export default function Home() {
             <Text style={styles.sectionTitle}>Our Services</Text>
             <View style={[styles.servicesGrid, isLargeScreen && styles.servicesGridLarge]}>
               {services.map((service) => (
-                <View key={service.id} style={[styles.serviceCard, styles.serviceCardGrid, isMediumScreen && !isLargeScreen && styles.serviceCardGridMedium, isLargeScreen && styles.serviceCardGridLarge]}>
+                <View key={service.id} style={[styles.serviceCard, styles.serviceCardGrid, isLargeScreen && styles.serviceCardGridLarge]}>
                   <OptimizedImage
                     uri={service.image}
                     style={[styles.serviceImage, isLargeScreen && styles.serviceImageLarge]}
@@ -673,9 +673,9 @@ export default function Home() {
                     targetWidth={isLargeScreen ? 400 : 300}
                     recyclingKey={`service-${service.id}`}
                   />
-                  <View style={styles.serviceCardContent}>
-                    <Text style={styles.serviceTitle}>{service.title}</Text>
-                    <Text style={styles.serviceDescription}>
+                  <View style={[styles.serviceCardContent, isSmallScreen && { padding: theme.spacing.sm }]}>
+                    <Text style={[styles.serviceTitle, isSmallScreen && { fontSize: 15 }]}>{service.title}</Text>
+                    <Text style={[styles.serviceDescription, isSmallScreen && { fontSize: 13, lineHeight: 18 }]}>
                       {service.description}
                     </Text>
                   </View>
@@ -1546,7 +1546,7 @@ const styles = StyleSheet.create({
     ...theme.shadows.md,
   },
   serviceCardGrid: {
-    width: '100%' as any,
+    width: '48%' as any,
     marginBottom: theme.spacing.md,
   },
   serviceCardGridMedium: {
