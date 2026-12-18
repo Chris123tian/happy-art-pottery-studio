@@ -207,7 +207,7 @@ export default function AdminPrices() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <DollarSign color={theme.colors.primary} size={22} />
-            <Text style={styles.sectionTitle}>Pot Painting Prices</Text>
+            <Text style={styles.sectionTitle}>Painting & Other Activity Prices</Text>
           </View>
 
           {priceList.potPainting.items.map((item, idx) => (

@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -166,12 +167,35 @@ export default function AdminSettings() {
     updateSettingsMutation.mutate(updatedSettings);
   };
 
-  const currentServices = [...(settings.services || [])];
-  seedServices.forEach(seedService => {
-    if (!currentServices.find(s => s.id === seedService.id)) {
-      currentServices.push(seedService);
+  const currentServices = settings.services && settings.services.length > 0
+    ? [...settings.services]
+    : [...seedServices];
+
+  const persistServices = (updatedServices: typeof currentServices) => {
+    const updatedSettings = { ...settings, services: updatedServices };
+    setSettings(updatedSettings);
+    updateSettingsMutation.mutate(updatedSettings);
+  };
+
+  const deleteService = (serviceId: string, title: string) => {
+    const doDelete = () => persistServices(currentServices.filter((s) => s.id !== serviceId));
+    const msg = `Delete "${title || 'this service'}" from the home page?`;
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined' && window.confirm(msg)) doDelete();
+      return;
     }
-  });
+    Alert.alert('Delete service', msg, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: doDelete },
+    ]);
+  };
+
+  const addService = () => {
+    persistServices([
+      ...currentServices,
+      { id: `service_${Date.now()}`, title: 'New service', description: 'Describe this service', image: '' },
+    ]);
+  };
 
   const pickServiceImage = async (serviceId: string) => {
     try {
@@ -265,7 +289,7 @@ export default function AdminSettings() {
                 style={styles.input}
                 value={settings.studioName}
                 onChangeText={(value) => updateField('studioName', value)}
-                placeholder="e.g. Happy Art Studio"
+                placeholder="e.g. Happy Art"
               />
             </View>
             <View style={[styles.inputGroup, { flex: 1 }]}>
@@ -526,7 +550,7 @@ export default function AdminSettings() {
             </View>
             <View>
               <Text style={styles.sectionTitle}>Home Page Services</Text>
-              <Text style={styles.sectionSubtitle}>Customize titles and photos for services</Text>
+              <Text style={styles.sectionSubtitle}>Edit, add or delete services, and set their photos</Text>
             </View>
           </View>
 
@@ -565,8 +589,22 @@ export default function AdminSettings() {
                   )}
                 </TouchableOpacity>
               </View>
+              <TouchableOpacity
+                onPress={() => deleteService(service.id, service.title)}
+                style={{ alignSelf: 'flex-start', marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+              >
+                <Trash2 color="#DC2626" size={16} />
+                <Text style={{ color: '#DC2626', fontWeight: '600' }}>Delete service</Text>
+              </TouchableOpacity>
             </View>
           ))}
+          <TouchableOpacity
+            onPress={addService}
+            style={{ marginTop: 12, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: theme.colors.primary, alignItems: 'center' }}
+          >
+            <Text style={{ color: theme.colors.primary, fontWeight: '700' }}>+ Add service</Text>
+          </TouchableOpacity>
+          <Text style={[styles.sectionSubtitle, { marginTop: 8 }]}>Edit titles and descriptions above, then tap Save All Changes.</Text>
         </View>
 
         <TouchableOpacity

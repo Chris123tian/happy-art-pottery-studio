@@ -81,3 +81,8 @@ Seven improvements to the Happy Art pottery studio website covering performance,
 - [x] Netlify npm build fixed: TypeScript pinned to ~5.9.3 (surrealdb peer needs ^5), react overrides written as explicit 19.3.0 instead of Bun-only $react, stale SDK54 package-lock removed
 - [x] Event images now show the whole photo (home Upcoming Events + Events page + admin preview): fixed heights removed, frame takes each photo's own shape
 - [x] Pay button wording restored: 'Pay 30% Deposit + Service Charge with Paystack'
+- [x] Visa/card payments: Paystack channels set to card (Visa/Mastercard), mobile money, bank transfer (card must also be enabled on the Paystack account)
+- [x] "Studio" removed from brand text -> "Happy Art" (header, SEO, WhatsApp, receipt, admin, live settings)
+- [x] Price list: "POT PAINTING" title removed; activities shown as highlighted rows with prices
+- [x] Admin can edit, delete and add home page services
+- [x] Pay button now reads "Pay 30% Deposit" (service charge still in amount charged and receipt)

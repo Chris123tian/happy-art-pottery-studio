@@ -131,7 +131,7 @@ export default function Booking() {
   };
 
   const sendReceiptToWhatsApp = useCallback(async (b: any) => {
-    const text = `BOOKING CONFIRMATION RECEIPT\nHappy Art Studio\n\nReceipt No: ${b.receiptNumber}\nName: ${b.name}\nPhone: ${b.phone}\nEmail: ${b.email || ''}\nClass: ${b.classType}\nPersons: ${b.numberOfPersons}\nDate: ${b.date} (${b.day})\nTime: ${b.time || ''}\n\nEstimated total: GHS ${b.totalEstimate}\nDeposit (30%): GHS ${b.depositAmount}\nService charge (Paystack fee): GHS ${b.serviceCharge ?? 0}\nTotal paid: GHS ${b.chargeAmount ?? b.depositAmount}\nPayment ref: ${b.paymentReference}\nPaid: ${b.paidAt ? new Date(b.paidAt).toLocaleString() : ''}`;
+    const text = `BOOKING CONFIRMATION RECEIPT\nHappy Art\n\nReceipt No: ${b.receiptNumber}\nName: ${b.name}\nPhone: ${b.phone}\nEmail: ${b.email || ''}\nClass: ${b.classType}\nPersons: ${b.numberOfPersons}\nDate: ${b.date} (${b.day})\nTime: ${b.time || ''}\n\nEstimated total: GHS ${b.totalEstimate}\nDeposit (30%): GHS ${b.depositAmount}\nService charge (Paystack fee): GHS ${b.serviceCharge ?? 0}\nTotal paid: GHS ${b.chargeAmount ?? b.depositAmount}\nPayment ref: ${b.paymentReference}\nPaid: ${b.paidAt ? new Date(b.paidAt).toLocaleString() : ''}`;
     try {
       await Linking.openURL(`https://wa.me/233244311110?text=${encodeURIComponent(text)}`);
     } catch (e) {
@@ -306,13 +306,19 @@ export default function Booking() {
               <View style={styles.priceDivider} />
 
               <View style={styles.priceCategory}>
-                <View style={styles.priceCategoryHeader}>
-                  <Paintbrush color={theme.colors.secondary} size={18} />
-                  <Text style={styles.priceCategoryTitle}>{priceList.potPainting.title}</Text>
-                </View>
+                {!!priceList.potPainting.title?.trim() && (
+                  <View style={styles.priceCategoryHeader}>
+                    <Paintbrush color={theme.colors.secondary} size={18} />
+                    <Text style={styles.priceCategoryTitle}>{priceList.potPainting.title}</Text>
+                  </View>
+                )}
                 {priceList.potPainting.items.map((item, idx) => (
                   <View key={idx} style={styles.priceRow}>
-                    <Text style={styles.priceRowText}>{item.label}: {item.amount}</Text>
+                    <View style={styles.priceRowLeft}>
+                      <Paintbrush color={theme.colors.secondary} size={14} />
+                      <Text style={[styles.priceRowText, { flex: 1, fontWeight: '600' as const }]}>{item.label}</Text>
+                    </View>
+                    <Text style={[styles.priceAmount, { marginLeft: theme.spacing.sm, textAlign: 'right', maxWidth: '40%' }]}>{item.amount}</Text>
                   </View>
                 ))}
               </View>
@@ -437,7 +443,7 @@ export default function Booking() {
           </TouchableOpacity>
 
           <Button
-            title={verifying ? 'Confirming payment...' : isSubmitting ? 'Please wait...' : 'Pay 30% Deposit + Service Charge with Paystack'}
+            title={verifying ? 'Confirming payment...' : isSubmitting ? 'Please wait...' : 'Pay 30% Deposit'}
             onPress={handleSubmit}
             disabled={isSubmitting || verifying}
           />

@@ -398,6 +398,7 @@ export default {
             email,
             amount: Math.round(chargeAmount * 100),
             currency: "GHS",
+            channels: ["card", "mobile_money", "bank_transfer"],
             reference,
             callback_url: callbackUrl || `${url.origin}/paystack/done`,
             metadata: { bookingId, name: booking.name, classType: booking.classType },

@@ -1201,7 +1201,7 @@ export default function Home() {
                         <View style={styles.mapFacadeIconWrap}>
                           <MapPin color={theme.colors.primary} size={32} />
                         </View>
-                        <Text style={styles.mapFacadeTitle}>Interactive Studio Map</Text>
+                        <Text style={styles.mapFacadeTitle}>Interactive Map</Text>
                         <Text style={styles.mapFacadeSubtitle}>Click to load map and get directions</Text>
                         <View style={styles.mapFacadeButton}>
                           <Text style={styles.mapFacadeButtonText}>Load Map</Text>

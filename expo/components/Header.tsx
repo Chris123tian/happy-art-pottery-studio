@@ -53,7 +53,7 @@ const HeaderComponent: React.FC = () => {
         <TouchableOpacity onPress={() => navigate('/')}>
           <View>
             <Text style={styles.logo}>Happy Art</Text>
-            <Text style={styles.tagline}>Art Studio</Text>
+            <Text style={styles.tagline}>Art &amp; Pottery</Text>
           </View>
         </TouchableOpacity>
 

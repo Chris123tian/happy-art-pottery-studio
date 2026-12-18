@@ -22,7 +22,7 @@ export default function ModalScreen() {
           </TouchableOpacity>
         </View>
         <Text style={styles.description}>
-          Welcome to Happy Art Studio! Explore our classes, events, and gallery.
+          Welcome to Happy Art! Explore our classes, events, and gallery.
         </Text>
         <TouchableOpacity
           style={styles.closeButton}

@@ -9,20 +9,20 @@ export default function Root({ children }: PropsWithChildren) {
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
         
-        <title>Happy Art Studio | Wheel Throwing & Pottery Classes in Accra, Ghana</title>
-        <meta name="description" content="Learn pottery at Happy Art Studio in Shiashie, Accra. We offer wheel throwing, pot painting, and free hand modeling classes for individuals, groups, parties, schools, and organizations. Open Monday-Saturday 1-5:30 PM." />
-        <meta name="keywords" content="pottery classes Accra, art studio Ghana, wheel throwing Accra, pottery workshop Shiashie, ceramic classes Ghana, pot painting Accra, pottery lessons Ghana, art classes Accra, Happy Art Pottery, pottery classes near me, pottery wheel classes, ceramic art Ghana" />
-        <meta name="author" content="Happy Art Studio" />
+        <title>Happy Art | Wheel Throwing & Pottery Classes in Accra, Ghana</title>
+        <meta name="description" content="Learn pottery at Happy Art in Shiashie, Accra. We offer wheel throwing, pot painting, and free hand modeling classes for individuals, groups, parties, schools, and organizations. Open Monday-Saturday 1-5:30 PM." />
+        <meta name="keywords" content="pottery classes Accra, art classes Ghana, wheel throwing Accra, pottery workshop Shiashie, ceramic classes Ghana, pot painting Accra, pottery lessons Ghana, art classes Accra, Happy Art Pottery, pottery classes near me, pottery wheel classes, ceramic art Ghana" />
+        <meta name="author" content="Happy Art" />
         
         <meta property="og:type" content="website" />
-        <meta property="og:title" content="Happy Art Studio | Wheel Throwing & Pottery Classes in Accra, Ghana" />
-        <meta property="og:description" content="Learn pottery at Happy Art Studio in Shiashie, Accra. We offer wheel throwing, pot painting, and free hand modeling classes for individuals, groups, parties, schools, and organizations." />
-        <meta property="og:site_name" content="Happy Art Studio" />
+        <meta property="og:title" content="Happy Art | Wheel Throwing & Pottery Classes in Accra, Ghana" />
+        <meta property="og:description" content="Learn pottery at Happy Art in Shiashie, Accra. We offer wheel throwing, pot painting, and free hand modeling classes for individuals, groups, parties, schools, and organizations." />
+        <meta property="og:site_name" content="Happy Art" />
         <meta property="og:locale" content="en_GH" />
         
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Happy Art Studio | Pottery Classes in Accra" />
-        <meta name="twitter:description" content="Learn pottery at Happy Art Studio in Shiashie, Accra. Wheel throwing, pot painting & more!" />
+        <meta name="twitter:title" content="Happy Art | Pottery Classes in Accra" />
+        <meta name="twitter:description" content="Learn pottery at Happy Art in Shiashie, Accra. Wheel throwing, pot painting & more!" />
         
         <meta name="geo.region" content="GH-AA" />
         <meta name="geo.placename" content="Shiashie, Accra" />
@@ -40,8 +40,8 @@ export default function Root({ children }: PropsWithChildren) {
             '@context': 'https://schema.org',
             '@type': 'LocalBusiness',
             '@id': 'https://happyartpottery.com',
-            name: 'Happy Art Studio',
-            description: 'Learn pottery at Happy Art Studio in Shiashie, Accra. We offer wheel throwing, pot painting, and free hand modeling classes.',
+            name: 'Happy Art',
+            description: 'Learn pottery at Happy Art in Shiashie, Accra. We offer wheel throwing, pot painting, and free hand modeling classes.',
             image: 'https://happyartpottery.com/og-image.jpg',
             telephone: '0244311110',
             email: 'happyartghana@gmail.com',

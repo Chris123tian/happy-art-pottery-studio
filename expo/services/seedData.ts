@@ -48,7 +48,7 @@ export const seedPriceList: PriceList = {
     ],
   },
   potPainting: {
-    title: 'POT PAINTING',
+    title: '',
     items: [
       { label: 'Pot Painting (depends on the size of the pot)', amount: 'GHS 200 and above' },
       { label: 'Lamp & Shade Painting (per person)', amount: 'GHS 600' },
@@ -87,7 +87,7 @@ export const seedServices: ServiceItem[] = [
 ];
 
 export const seedSettings: SiteSettings = {
-  studioName: 'Happy Art Studio',
+  studioName: 'Happy Art',
   tagline: 'Creating Beautiful Pottery Together',
   phone: '0244311110',
   whatsapp: '0244311110',
