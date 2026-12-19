@@ -443,7 +443,7 @@ export default function Booking() {
           </TouchableOpacity>
 
           <Button
-            title={verifying ? 'Confirming payment...' : isSubmitting ? 'Please wait...' : 'Pay 30% Deposit'}
+            title={verifying ? 'Confirming payment...' : isSubmitting ? 'Please wait...' : 'Pay 30% to Reserve Your Slot'}
             onPress={handleSubmit}
             disabled={isSubmitting || verifying}
           />

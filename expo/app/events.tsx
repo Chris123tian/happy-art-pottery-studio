@@ -488,7 +488,7 @@ Please confirm my booking. Thank you!`;
                 disabled={isSubmitting}
               >
                 <Text style={styles.submitButtonText}>
-                  {isSubmitting ? 'Please wait...' : modalPrice > 0 ? 'Pay 30% Deposit' : 'Submit via WhatsApp'}
+                  {isSubmitting ? 'Please wait...' : modalPrice > 0 ? 'Pay 30% to Reserve Your Slot' : 'Submit via WhatsApp'}
                 </Text>
               </TouchableOpacity>
             </View>
