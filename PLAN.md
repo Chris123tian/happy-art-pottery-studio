@@ -90,3 +90,5 @@ Seven improvements to the Happy Art pottery studio website covering performance,
 - [x] Admin Events form now has a "Price per person (GHS)" field (it was missing, so every event was saved at GHS 0)
 - [x] Verified live on production with temporary events: GHS 100 x 2 persons -> total 200, deposit 60, charge 61.20; unpriced event rejected; test records deleted
 - [x] Services show two-across on phones too (were one-across below 480px)
+- [x] Pay button wording changed to "Pay 30% to Reserve Your Slot" (later replaced by WhatsApp-only flow below)
+- [x] Bookings are now WhatsApp-only, with no payment options: class + event forms save the booking, then open WhatsApp to Happy Art (0244311110) with the full receipt-style details; the 30% deposit is paid by MoMo (0243418149, Mariam Ideall) or cash and the customer sends the payment receipt screenshot on WhatsApp. Paystack checkout removed from the forms (backend endpoints kept for old paid bookings)
