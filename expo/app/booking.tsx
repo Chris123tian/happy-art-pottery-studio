@@ -20,7 +20,9 @@ import { theme } from '@/constants/theme';
 import { useData } from '@/contexts/DataContext';
 import { seedPriceList } from '@/services/seedData';
 import { PriceList } from '@/types';
-import { apiFetch } from '@/services/api';
+import { useLocalSearchParams } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { BACKEND_URL, apiFetch } from '@/services/api';
 import { DisclaimerCard } from '@/components/DisclaimerCard';
 
 const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -36,8 +38,9 @@ export default function Booking() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [classType, setClassType] = useState<string>('Pot Making');
   const [email, setEmail] = useState('');
-  const [agreed, setAgreed] = useState(false);
   const [receipt, setReceipt] = useState<any>(null);
+  const [verifying, setVerifying] = useState(false);
+  const params = useLocalSearchParams<{ reference?: string; trxref?: string }>();
   const [time, setTime] = useState('');
   const [classModalVisible, setClassModalVisible] = useState(false);
   const [timeModalVisible, setTimeModalVisible] = useState(false);
@@ -126,21 +129,40 @@ export default function Booking() {
     else Alert.alert('Happy Art', msg);
   };
 
-  // Bookings go straight to Happy Art on WhatsApp (233244311110) with a receipt-style
-  // summary the customer then sends. There is no online payment step and no choice.
-  const sendBookingToWhatsApp = useCallback(async (b: any) => {
-    const text = `NEW BOOKING - Happy Art\n\nReceipt No: ${b.receiptNumber}\nName: ${b.name}\nPhone: ${b.phone}\nEmail: ${b.email || ''}\nClass: ${b.classType}\nPersons: ${b.numberOfPersons}\nDate: ${b.date} (${b.day})\nTime: ${b.time || ''}\n\nPlease confirm my booking. I understand a 30% deposit is due to reserve my slot. I will pay by Mobile Money to 0243418149 (Mariam Ideall) or cash at Happy Art, and I will send my payment receipt screenshot here on WhatsApp. Thank you!`;
-    const url = `https://wa.me/233244311110?text=${encodeURIComponent(text)}`;
+  const sendReceiptToWhatsApp = useCallback(async (b: any) => {
+    const text = `BOOKING CONFIRMATION RECEIPT\nHappy Art\n\nReceipt No: ${b.receiptNumber}\nName: ${b.name}\nPhone: ${b.phone}\nEmail: ${b.email || ''}\nClass: ${b.classType}\nPersons: ${b.numberOfPersons}\nDate: ${b.date} (${b.day})\nTime: ${b.time || ''}\n\nEstimated total: GHS ${b.totalEstimate}\nDeposit (30%): GHS ${b.depositAmount}\nService charge (Paystack fee): GHS ${b.serviceCharge ?? 0}\nTotal paid: GHS ${b.chargeAmount ?? b.depositAmount}\nPayment ref: ${b.paymentReference}\nPaid: ${b.paidAt ? new Date(b.paidAt).toLocaleString() : ''}`;
     try {
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        window.open(url, '_blank');
-      } else {
-        await Linking.openURL(url);
-      }
+      await Linking.openURL(`https://wa.me/233244311110?text=${encodeURIComponent(text)}`);
     } catch (e) {
       console.warn('[Booking] WhatsApp open failed', e);
     }
   }, []);
+
+  const verifyPayment = useCallback(async (reference: string) => {
+    setVerifying(true);
+    try {
+      const out = await apiFetch<any>(`/api/paystack/verify/${encodeURIComponent(reference)}`);
+      if (out.paid && out.booking) {
+        setReceipt(out.booking);
+        await sendReceiptToWhatsApp(out.booking);
+      } else {
+        notify('We could not confirm your payment yet. If you were charged, please contact us on WhatsApp with your reference: ' + reference);
+      }
+    } catch (e: any) {
+      notify(e?.message || 'Could not verify payment.');
+    } finally {
+      setVerifying(false);
+    }
+  }, [sendReceiptToWhatsApp]);
+
+  const handledRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const ref = (params.reference || params.trxref) as string | undefined;
+    if (ref && handledRef.current !== ref) {
+      handledRef.current = ref;
+      verifyPayment(ref);
+    }
+  }, [params.reference, params.trxref, verifyPayment]);
 
   const handleSubmit = async () => {
     if (!name || !phone || !email || !numberOfPersons || !selectedDate || !time) {
@@ -151,46 +173,47 @@ export default function Booking() {
       notify('Please enter a valid email address.');
       return;
     }
-    if (!agreed) {
-      notify('Please accept the Happy Art disclaimer to continue.');
-      return;
-    }
-
     setIsSubmitting(true);
-    const bookingId = Date.now().toString();
-    const summary = {
-      id: bookingId,
-      receiptNumber: `HA-${bookingId.slice(-6)}`,
-      name: name.trim(),
-      phone: phone.trim(),
-      email: email.trim(),
-      numberOfPersons: parseInt(numberOfPersons, 10) || 1,
-      date: formattedDate,
-      day: formattedDay,
-      time,
-      classType,
-    };
     try {
       const pad = (n: number) => String(n).padStart(2, '0');
       const dateISO = `${selectedDate.getFullYear()}-${pad(selectedDate.getMonth() + 1)}-${pad(selectedDate.getDate())}`;
-      await apiFetch<any>('/api/c/bookings', {
+      const booking = await apiFetch<any>('/api/c/bookings', {
         method: 'POST',
         body: JSON.stringify({
-          ...summary,
+          id: Date.now().toString(),
+          name: name.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          numberOfPersons: parseInt(numberOfPersons, 10) || 1,
+          date: formattedDate,
           dateISO,
-          bookingMethod: 'whatsapp',
+          day: formattedDay,
+          time,
+          classType,
+          bookingMethod: 'paystack',
           status: 'pending',
           createdAt: new Date().toISOString(),
         }),
       });
+      const callbackUrl = Platform.OS === 'web' && typeof window !== 'undefined'
+        ? `${window.location.origin}/booking`
+        : `${BACKEND_URL}/paystack/done`;
+      const init = await apiFetch<any>('/api/paystack/initialize', {
+        method: 'POST',
+        body: JSON.stringify({ bookingId: booking.id, email: email.trim(), callbackUrl }),
+      });
+      if (Platform.OS === 'web') {
+        window.location.href = init.authorizationUrl;
+        return;
+      }
+      await WebBrowser.openBrowserAsync(init.authorizationUrl);
+      await verifyPayment(init.reference);
     } catch (error: any) {
-      // The WhatsApp message below still reaches Happy Art directly, so never block on the save.
-      console.warn('[Booking] Could not save booking, sending via WhatsApp only:', error?.message || error);
+      console.error('[Booking] Error submitting booking:', error);
+      notify(error?.message || 'Failed to submit booking. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
-    setReceipt(summary);
-    await sendBookingToWhatsApp(summary);
   };
 
   if (receipt) {
@@ -199,17 +222,21 @@ export default function Booking() {
         <Header />
         <ScrollView style={styles.scrollView} contentContainerStyle={{ padding: theme.spacing.md }}>
           <View style={styles.infoBox}>
-            <Text style={styles.title}>Booking Submitted</Text>
+            <Text style={styles.title}>Booking Confirmed</Text>
             <Text style={styles.infoTitle}>Receipt {receipt.receiptNumber}</Text>
             <Text style={styles.infoText}>Name: {receipt.name}</Text>
             <Text style={styles.infoText}>Class: {receipt.classType} ({receipt.numberOfPersons} person(s))</Text>
             <Text style={styles.infoText}>Date: {receipt.date} ({receipt.day}), {receipt.time}</Text>
-            <Text style={styles.infoText}>Your booking details have been sent to Happy Art on WhatsApp. Please pay the 30% deposit by Mobile Money to 0243418149 (Mariam Ideall) or cash at Happy Art, then send your payment receipt screenshot on WhatsApp to complete your booking.</Text>
+            <Text style={styles.infoText}>Estimated total: GHS {receipt.totalEstimate}</Text>
+            <Text style={styles.infoText}>Deposit (30%): GHS {receipt.depositAmount}</Text>
+            <Text style={styles.infoText}>Service charge: GHS {receipt.serviceCharge ?? 0}</Text>
+            <Text style={styles.infoText}>Total paid: GHS {receipt.chargeAmount ?? receipt.depositAmount}</Text>
+            <Text style={styles.infoText}>Reference: {receipt.paymentReference}</Text>
           </View>
           <View style={{ height: theme.spacing.md }} />
-          <Button title="Send my booking to Happy Art on WhatsApp" onPress={() => sendBookingToWhatsApp(receipt)} />
+          <Button title="Send receipt to Happy Art on WhatsApp" onPress={() => sendReceiptToWhatsApp(receipt)} />
           <View style={{ height: theme.spacing.sm }} />
-          <Button title="Make another booking" variant="outline" onPress={() => { setReceipt(null); setName(''); setPhone(''); setEmail(''); setAgreed(false); setNumberOfPersons('1'); setSelectedDate(null); setTime(''); }} />
+          <Button title="Make another booking" variant="outline" onPress={() => { setReceipt(null); setName(''); setPhone(''); setEmail(''); setNumberOfPersons('1'); setSelectedDate(null); setTime(''); }} />
         </ScrollView>
       </SafeAreaView>
     );
@@ -222,7 +249,7 @@ export default function Booking() {
         <View style={styles.header}>
           <Text style={styles.title}>Book a Class</Text>
           <Text style={styles.subtitle}>
-            Fill in the form and submit your booking on WhatsApp to Happy Art
+            Fill in the form and pay a 30% deposit securely with Paystack to confirm your booking
           </Text>
         </View>
 
@@ -404,16 +431,10 @@ export default function Booking() {
 
           <DisclaimerCard compact />
 
-          <TouchableOpacity onPress={() => setAgreed(!agreed)} activeOpacity={0.7} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <View style={{ width: 22, height: 22, borderRadius: 4, borderWidth: 2, borderColor: theme.colors.primary, backgroundColor: agreed ? theme.colors.primary : 'transparent' }} />
-            <Text style={[styles.infoText, { flex: 1 }]}>I have read and accept the Happy Art disclaimer</Text>
-          </TouchableOpacity>
-
-          <Text style={styles.infoText}>Submitting opens WhatsApp to Happy Art with your booking details. A 30% deposit is due to reserve your slot - pay by Mobile Money to 0243418149 (Mariam Ideall) or cash, and send your payment receipt screenshot on WhatsApp.</Text>
           <Button
-            title={isSubmitting ? 'Please wait...' : 'Submit Booking via WhatsApp'}
+            title={verifying ? 'Confirming payment...' : isSubmitting ? 'Please wait...' : 'Pay 30% to Reserve Your Slot'}
             onPress={handleSubmit}
-            disabled={isSubmitting}
+            disabled={isSubmitting || verifying}
           />
         </View>
       </ScrollView>
