@@ -279,6 +279,18 @@ function matchesPersons(range: string, n: number): boolean {
   return false;
 }
 
+// Admin-managed closed days live on the settings doc: [{ dateISO: 'YYYY-MM-DD', message }].
+// Customers must not book or pay a deposit for these days.
+function findClosedDay(settings: any, dateISO: any) {
+  const iso = String(dateISO || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !Array.isArray(settings?.closedDays)) return null;
+  return settings.closedDays.find((d: any) => String(d?.dateISO) === iso) || null;
+}
+function closedDayMessage(day: any) {
+  const msg = String(day?.message || "").trim();
+  return msg || "Happy Art is closed on this day. Please choose another day — bookings and 30% deposit payments cannot be made for this day.";
+}
+
 function estimateTotal(priceList: any, classType: string, persons: number, dateISO: string): number {
   const pl = priceList || DEFAULT_PRICES;
   if (classType === "Pot Making") {
@@ -384,6 +396,8 @@ export default {
         if (!env.PAYSTACK_SECRET_KEY) return json(req, { error: "paystack_not_configured" }, 500);
         if (!email || !/^\S+@\S+\.\S+$/.test(email)) return json(req, { error: "valid_email_required" }, 400);
         const settings = (await store.list("settings"))[0];
+        const closedInit = findClosedDay(settings, booking.dateISO);
+        if (closedInit) return json(req, { error: "closed_day", message: closedDayMessage(closedInit) }, 400);
         const persons = Number(booking.numberOfPersons) || 1;
         let total: number;
         if (booking.bookingType === "event" || booking.eventId) {
@@ -491,6 +505,8 @@ export default {
                 return json(req, { error: "invalid_booking" }, 400);
               }
               body.numberOfPersons = Math.round(persons);
+              const closedBooking = findClosedDay((await store.list("settings"))[0], body.dateISO);
+              if (closedBooking) return json(req, { error: "closed_day", message: closedDayMessage(closedBooking) }, 400);
             }
             if (col === "reviews") {
               const rating = Number(body.rating);

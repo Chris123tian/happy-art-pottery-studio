@@ -29,6 +29,7 @@ import { useData } from '@/contexts/DataContext';
 import { database } from '@/services/database';
 import { ServiceItem } from '@/types';
 import { DisclaimerCard } from '@/components/DisclaimerCard';
+import { ClosedDaysNotice } from '@/components/ClosedDaysNotice';
 
 const REVIEW_CARD_WIDTH = 300;
 
@@ -638,6 +639,8 @@ export default function Home() {
 
         {/* STATS BANNER - Animated Color Cycle & Horizontal Motion Shimmer */}
         <AnimatedStatsBanner isExtraLarge={isExtraLarge} />
+
+        <ClosedDaysNotice settings={displaySettings} />
 
         {/* ABOUT - side by side on large screens */}
         <View style={styles.section}>

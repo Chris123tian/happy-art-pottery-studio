@@ -24,6 +24,8 @@ import { useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { BACKEND_URL, apiFetch } from '@/services/api';
 import { DisclaimerCard } from '@/components/DisclaimerCard';
+import { ClosedDaysNotice } from '@/components/ClosedDaysNotice';
+import { findClosedDay, closedDayMessage, toLocalISODate } from '@/services/closedDays';
 
 const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const FULL_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -96,8 +98,10 @@ export default function Booking() {
     if (date < today) return true;
     const dayOfWeek = date.getDay();
     if (dayOfWeek === 0 || dayOfWeek === 3) return true;
+    // Days the admin has marked closed (e.g. holidays) cannot be picked at all.
+    if (findClosedDay(settings, toLocalISODate(date))) return true;
     return false;
-  }, [calendarMonth, calendarYear]);
+  }, [calendarMonth, calendarYear, settings]);
 
   const handleDateSelect = useCallback((day: number) => {
     if (isDateDisabled(day)) return;
@@ -171,6 +175,11 @@ export default function Booking() {
     }
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       notify('Please enter a valid email address.');
+      return;
+    }
+    const closedDay = findClosedDay(settings, toLocalISODate(selectedDate));
+    if (closedDay) {
+      notify(closedDayMessage(closedDay));
       return;
     }
     setIsSubmitting(true);
@@ -423,6 +432,8 @@ export default function Booking() {
             </TouchableOpacity>
           </View>
 
+          <ClosedDaysNotice settings={settings} />
+
           <View style={styles.infoBox}>
             <Text style={styles.infoTitle}>Studio Hours</Text>
             <Text style={styles.infoText}>Monday - Saturday: 1:00 PM - 5:30 PM</Text>
@@ -514,7 +525,7 @@ export default function Booking() {
             <View style={styles.calendarLegend}>
               <View style={styles.legendItem}>
                 <View style={[styles.legendDot, { backgroundColor: theme.colors.border }]} />
-                <Text style={styles.legendText}>Closed (Wed & Sun)</Text>
+                <Text style={styles.legendText}>Closed (Wed & Sun + marked closed days)</Text>
               </View>
             </View>
           </View>

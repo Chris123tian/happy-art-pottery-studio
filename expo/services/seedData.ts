@@ -114,6 +114,7 @@ export const seedSettings: SiteSettings = {
   description:
     'Happy Art is a family-run pottery studio located in Shiashie, Accra. We offer pottery classes for individuals, groups, parties, schools, and organizations. Our experienced instructors teach wheel throwing, hand building, and pot painting. We also have beautiful handmade pots and ceramic pieces for sale.',
   priceList: seedPriceList,
+  closedDays: [{ dateISO: '2027-01-01', message: 'Happy Art is closed on January 1, 2027 (New Year\'s Day). Please choose another day.' }],
   services: seedServices,
 };
 

@@ -25,10 +25,12 @@ import { useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { BACKEND_URL, apiFetch } from '@/services/api';
 import { DisclaimerCard } from '@/components/DisclaimerCard';
+import { ClosedDaysNotice } from '@/components/ClosedDaysNotice';
+import { findClosedDay, closedDayMessage } from '@/services/closedDays';
 
 export default function Events() {
   console.log('[Events] Screen rendered');
-  const { events: rawEvents } = useData();
+  const { events: rawEvents, settings } = useData();
   const { width: screenWidth } = useWindowDimensions();
   const isLargeScreen = screenWidth > 768;
   const isMediumScreen = screenWidth > 480;
@@ -160,6 +162,11 @@ export default function Events() {
       notify(`Please enter 1 to ${Math.max(remaining, 0)} person(s) for this event.`);
       return;
     }
+    const closedDay = findClosedDay(settings, toISODate(selectedEvent.date));
+    if (closedDay) {
+      notify(closedDayMessage(closedDay));
+      return;
+    }
 
     const price = Number(selectedEvent.price) || 0;
     if (!(price > 0)) {
@@ -256,6 +263,8 @@ Please confirm my booking. Thank you!`;
             Join us for special workshops, classes, and pottery experiences
           </Text>
         </View>
+
+        <ClosedDaysNotice settings={settings} />
 
         {receipt && (
           <View style={{ padding: theme.spacing.md }}>

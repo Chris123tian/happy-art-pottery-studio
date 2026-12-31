@@ -22,6 +22,7 @@ import {
   DollarSign,
   MessageSquare,
   ShoppingBag,
+  Ban,
 } from 'lucide-react-native';
 import { AdminHeader } from '@/components/AdminHeader';
 import { theme } from '@/constants/theme';
@@ -33,7 +34,7 @@ const cardWidth = width > 768 ? (width - theme.spacing.lg * 4) / 3 : (width - th
 export default function AdminDashboard() {
   console.log('[AdminDashboard] Screen rendered');
   const router = useRouter();
-  const { bookings, events, gallery, messages, classes, instructors, reviews, shopItems } = useData();
+  const { bookings, events, gallery, messages, classes, instructors, reviews, shopItems, settings } = useData();
 
   const stats = useMemo(() => ({
     bookings: bookings.length,
@@ -151,6 +152,13 @@ export default function AdminDashboard() {
       icon: DollarSign,
       color: '#009688',
       route: '/admin/prices',
+    },
+    {
+      title: 'Closed Days',
+      count: (settings?.closedDays || []).length,
+      icon: Ban,
+      color: '#B3261E',
+      route: '/admin/closed-days',
     },
   ], [stats]);
 

@@ -108,6 +108,11 @@ export interface ServiceItem {
   image: string;
 }
 
+export interface ClosedDay {
+  dateISO: string; // YYYY-MM-DD
+  message: string; // shown to customers for this closed day
+}
+
 export interface SiteSettings {
   studioName: string;
   tagline: string;
@@ -136,6 +141,7 @@ export interface SiteSettings {
   description: string;
   priceList?: PriceList;
   services?: ServiceItem[];
+  closedDays?: ClosedDay[];
 }
 
 export interface Review {

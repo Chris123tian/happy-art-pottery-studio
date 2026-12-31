@@ -92,3 +92,4 @@ Seven improvements to the Happy Art pottery studio website covering performance,
 - [x] Services show two-across on phones too (were one-across below 480px)
 - [x] Pay button wording changed to "Pay 30% to Reserve Your Slot"
 - [x] Correction: Paystack checkout restored on class + event forms (customer pays the 30% deposit there as before); after payment the receipt is sent automatically to Happy Art on WhatsApp with no extra step, and the disclaimer tick-box yes/no step was removed from both forms (disclaimer text still shown)
+- [x] Admin-managed closed days: Admin -> Closed Days to add/edit/delete closed dates with a customer message (Jan 1, 2027 seeded closed); those days are blocked in the booking calendar, shown in a notice on Home/Book a Class/Events, and refused by the backend at booking and at Paystack initialize so no 30% deposit can be taken
